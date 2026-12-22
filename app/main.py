@@ -28,7 +28,7 @@ async def health(): return {"status":"ok"}
 
 @app.post("/api/solo")
 async def solo(req:SoloRequest):
-    if not 2<=req.players<=6: raise HTTPException(400,"Choisir 2 à 6 joueurs")
+    if not 3<=req.players<=6: raise HTTPException(400,"Choisir 3 à 6 joueurs")
     pid=str(uuid.uuid4()); members=[(pid,req.name[:24] or "Voyageur",False)]
     members += [(f"bot{i}",f"Oracle {i}",True) for i in range(req.players-1)]
     g=Game(members); g.start_round()
