@@ -64,6 +64,7 @@ async def ws_endpoint(ws:WebSocket,code:str,pid:str):
     room.sockets[pid]=ws
     try:
         await ws.send_json({"state":room.game.public_state(pid) if room.game else None,"lobby":room.lobby()})
+        if room.game: asyncio.create_task(run_bots(room))
         while True:
             msg=await ws.receive_json(); g=room.game
             try:
