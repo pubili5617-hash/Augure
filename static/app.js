@@ -1,6 +1,6 @@
 let game,me,code,socket;
 const $=s=>document.querySelector(s);
-function connect(c,p){code=c;me=p;socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+c+"/"+p);socket.onmessage=e=>{let m=JSON.parse(e.data);if(m.error)alert(m.error);if(m.state){game=m.state;render()}}}
+function connect(c,p){code=c;me=p;socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+c+"/"+p);socket.onmessage=e=>{let m=JSON.parse(e.data);if(m.error)alert(m.error);if(m.state){game=m.state;render()}else if(m.lobby){$("#home").hidden=true;$("#game").hidden=false;$("#status").textContent="Salon "+m.lobby.code+" · En attente des joueurs";$("#playersView").innerHTML=m.lobby.players.map(p=>"<div class=player>"+p.name+"</div>").join("");$("#actions").innerHTML="";if(m.lobby.players[0]?.id===me){let b=document.createElement("button");b.textContent="Démarrer la partie";b.onclick=()=>send("start");$("#actions").append(b)}}}}
 function send(action,data={}){if(socket?.readyState===1)socket.send(JSON.stringify({action,...data}))}
 async function post(url,data){let r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.detail||"Erreur");return j}
 $("#solo").onclick=async()=>{try{let r=await post("/api/solo",{name:$("#name").value,players:+$("#players").value});$("#home").hidden=true;$("#game").hidden=false;connect(r.room,r.player)}catch(e){alert(e.message)}};
