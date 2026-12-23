@@ -397,3 +397,17 @@ td.total{font-weight:700}
 @media (min-aspect-ratio:3/4){
   #jeu{background-size:100% 100%,auto 150%;background-image:linear-gradient(90deg,#14101a 0%,transparent 20%,transparent 80%,#14101a 100%),url(decor/taverne.webp)}
 }
+
+
+/* Cartes façon bande dessinée : coins incurvés, silhouette verticale. */
+.carte{border-radius:calc(var(--cw)*.105)}
+.carte .face,.carte .dos,.carte .corps{border-radius:inherit}
+.carte .coin{width:32%;padding:.055em .012em .075em;border-radius:0 0 .17em 0;box-shadow:none}
+.carte .coin.bas{width:32%;padding:.055em .012em .19em;border-radius:0 0 .24em 0}
+.carte .coin b{font-size:.30em;line-height:1.04}
+.carte .carte-nom{left:2%;right:34%;bottom:2%;border-radius:0 0 0 .045em;text-align:center}
+.carte.c-F{--plaque:#eeeae2;--encre-carte:#17191e}
+.carte.c-F .face{border-color:#eeeae2}
+.collection-grille .carte{border-radius:10px}
+.collection-grille .carte .face,.collection-grille .carte .corps,.collection-grille .carte .dos{border-radius:inherit}
+.collection-grille .carte .carte-nom{left:2%;right:34%;bottom:2%}
