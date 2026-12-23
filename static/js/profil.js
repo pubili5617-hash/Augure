@@ -11,7 +11,8 @@ try {
 
 function afficher() {
   $('photo-apercu').hidden = !photo;
-  $('photo-icone').hidden = !!photo;
+  // SVGElement n’a pas la propriété HTMLElement.hidden sur Safari.
+  $('photo-icone').toggleAttribute('hidden', !!photo);
   $('photo-retirer').hidden = !photo;
   $('photo-note').hidden = !photo && !erreurActive;
   if (photo) $('photo-apercu').src = photo;
