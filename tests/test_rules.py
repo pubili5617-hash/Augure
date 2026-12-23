@@ -250,3 +250,23 @@ def test_derniere_annonce_interdite(n, number, earlier, forbidden):
         assert g.turn == 0 and g.bids[0] is None
     g.bid(0, g.legal_bids(0)[0])
     assert g.phase == "play" and sum(g.bids) != number
+
+
+@pytest.mark.parametrize("phase", ["choose_trump", "bid"])
+def test_bot_ne_connait_pas_sa_carte_cachee(phase):
+    import copy
+    g = Game(4, random.Random(12), dealer=0)
+    g.hands = [["B1"], ["M13"], ["R1"], ["F1"]]
+    g.trump_card = "O4" if phase == "choose_trump" else "M1"
+    g.trump = None if phase == "choose_trump" else "M"
+    g.phase, g.turn = phase, 0
+    if phase == "bid":
+        g.bids = [None, 0, 0, 0]
+    variant = copy.deepcopy(g)
+    variant.hands[0] = ["O1"]
+    assert g.blind and g.visible_cards(0) == [None, "M13", "R1", "F1"]
+    for trump in (*SUITS, None):
+        assert bots.blind_win_probability(g, 0, trump) == bots.blind_win_probability(variant, 0, trump)
+    bots.act(g, 0, random.Random(5))
+    bots.act(variant, 0, random.Random(5))
+    assert g.trump == variant.trump and g.bids == variant.bids

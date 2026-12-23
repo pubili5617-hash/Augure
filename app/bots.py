@@ -1,9 +1,9 @@
-"""Bots : ils ne voient que leur main et les informations publiques."""
+"""Bots : mêmes cartes et informations visibles que les joueurs humains."""
 from __future__ import annotations
 
 import random
 
-from .rules import SUITS, Game, is_suit, legal_cards, value, winning_index
+from .rules import DECK, SUITS, Game, is_suit, legal_cards, value, winning_index
 
 
 def strength(card: str, trump: str | None, n: int, size: int, suit_len: int = 1) -> float:
@@ -37,6 +37,20 @@ def pick_bid(hand: list[str], trump: str | None, n: int, rng: random.Random) -> 
     # Correction mesurée en simulation : plus on est nombreux, plus un pli échappe.
     expected = sum(_strengths(hand, trump, n).values()) - 0.17 * (n - 3) ** 0.5 * min(len(hand), 6) ** 0.5
     return max(0, min(len(hand), round(expected + rng.uniform(-0.2, 0.2))))
+
+
+def blind_win_probability(game: Game, p: int, trump: str | None) -> float:
+    """Évalue le pli unique à partir des cartes visibles, jamais de sa propre carte."""
+    visible = game.visible_cards(p)
+    known = set(visible) | {game.trump_card}
+    candidates = [c for c in DECK if c not in known]
+    order = [(game.dealer + k) % game.n for k in range(1, game.n + 1)]
+    own_index = order.index(p)
+    wins = 0
+    for candidate in candidates:
+        cards = [candidate if i == p else visible[i] for i in order]
+        wins += winning_index(cards, trump) == own_index
+    return wins / len(candidates)
 
 
 def pick_card(hand: list[str], table: list[str], trump: str | None, n: int, need: int) -> str:
@@ -75,14 +89,17 @@ def pick_card(hand: list[str], table: list[str], trump: str | None, n: int, need
 
 def act(game: Game, p: int, rng: random.Random) -> None:
     """Joue le coup attendu du joueur p."""
-    hand = game.hands[p]
     if game.phase == "choose_trump":
-        game.choose_trump(p, pick_trump(hand))
+        suit = (max(SUITS, key=lambda s: blind_win_probability(game, p, s))
+                if game.blind else pick_trump(game.hands[p]))
+        game.choose_trump(p, suit)
     elif game.phase == "bid":
-        preferred = pick_bid(hand, game.trump, game.n, rng)
+        # En manche 1, comparer l'espérance des annonces 0 et 1 (barème du jeu).
+        preferred = (int(blind_win_probability(game, p, game.trump) >= 3 / 7)
+                     if game.blind else pick_bid(game.hands[p], game.trump, game.n, rng))
         allowed = game.legal_bids(p)
         # Si l'annonce préférée est interdite, choisir l'alternative la plus proche.
         game.bid(p, min(allowed, key=lambda count: abs(count - preferred)))
     elif game.phase == "play":
         need = game.bids[p] - game.won[p]
-        game.play(p, pick_card(hand, game.table(), game.trump, game.n, need))
+        game.play(p, pick_card(game.hands[p], game.table(), game.trump, game.n, need))

@@ -103,6 +103,15 @@ class Game:
         elif self.trump_card and is_suit(self.trump_card):
             self.trump = self.trump_card[0]
 
+    @property
+    def blind(self) -> bool:
+        """Première manche : carte personnelle cachée jusqu'à la fin des annonces."""
+        return self.round == 1 and self.phase in ("choose_trump", "bid")
+
+    def visible_cards(self, p: int) -> list[str | None]:
+        """Pendant la manche à l'aveugle, seules les cartes des autres sont visibles."""
+        return [hand[0] if self.blind and i != p else None for i, hand in enumerate(self.hands)]
+
     def left(self, p: int) -> int:
         return (p + 1) % self.n
 

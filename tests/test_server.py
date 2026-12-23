@@ -108,7 +108,9 @@ def test_salon_amis_et_reconnexion(client):
         a.send_json({"t": "bots", "count": 1})
         a.send_json({"t": "start"})
         s = until(b, lambda m: m["t"] == "state" and m["game"])
-        assert len(s["players"]) == 3 and len(s["game"]["hand"]) == 1
+        assert len(s["players"]) == 3 and s["game"]["hand"] == []
+        assert s["game"]["blind"] and s["game"]["counts"] == [1, 1, 1]
+        assert s["game"]["visibleCards"][s["you"]] is None
         assert "token" not in str(s)
         # b disparaît : un bot le relaie, la partie avance sans lui.
         b.__exit__(None, None, None)
@@ -217,11 +219,20 @@ def test_annonce_interdite_websocket(client):
         a.send_json({"t": "rounds", "count": 1})
         a.send_json({"t": "start"})
         sockets = [a, b, c]
-        state = until(a, lambda m: m["t"] == "state" and m["game"])
+        initial = [until(ws, lambda m: m["t"] == "state" and m["game"]) for ws in sockets]
+        state = initial[0]
         dealer = state["game"]["dealer"]
+        # Chaque carte n'est révélée qu'aux deux autres joueurs.
+        dealt = [initial[(p + 1) % 3]["game"]["visibleCards"][p] for p in range(3)]
+        assert len(set(dealt)) == 3 and None not in dealt
+        for p, message in enumerate(initial):
+            g = message["game"]
+            assert g["blind"] and g["hand"] == [] and g["legal"] == []
+            assert g["counts"] == [1, 1, 1]
+            assert g["visibleCards"] == [None if j == p else dealt[j] for j in range(3)]
         for p, val in [((dealer + 1) % 3, 1), ((dealer + 2) % 3, 0)]:
             ws = sockets[p]
-            s = state if p == 0 and state["game"]["turn"] == p else until(ws, lambda m: m["t"] == "state" and m["game"] and m["game"]["turn"] == p)
+            s = initial[p] if initial[p]["game"]["turn"] == p else until(ws, lambda m: m["t"] == "state" and m["game"] and m["game"]["turn"] == p)
             assert s["game"]["legalBids"] == [0, 1]
             ws.send_json({"t": "bid", "v": val})
         ws = sockets[dealer]
@@ -232,3 +243,30 @@ def test_annonce_interdite_websocket(client):
         ws.send_json({"t": "bid", "v": 1})
         s = until(ws, lambda m: m["t"] == "state" and m["game"] and m["game"]["phase"] == "play")
         assert sum(s["game"]["bids"]) == 2
+        for p, other_ws in enumerate(sockets):
+            revealed = s if p == dealer else until(other_ws, lambda m: m["t"] == "state" and m["game"] and m["game"]["phase"] == "play")
+            assert not revealed["game"]["blind"]
+            assert revealed["game"]["hand"] == [dealt[p]]
+            assert revealed["game"]["visibleCards"] == [None, None, None]
+
+
+def test_visibilite_reconnexion_et_atout():
+    import random
+    from app.rules import Game
+    room = rooms.Room("TEST", solo=False)
+    for i in range(4):
+        room.add_human(str(i))
+    g = room.game = Game(4, random.Random(1), dealer=0)
+    g.phase = "choose_trump"
+    g.turn = g.dealer
+    for p in range(4):
+        view = room.view(p)["game"]
+        assert view["blind"] and view["hand"] == []
+        assert view["visibleCards"] == [None if p == i else g.hands[i][0] for i in range(4)]
+    g.choose_trump(0, "B")
+    assert room.view(0)["game"]["blind"]
+    g._deal(2)
+    for p in range(4):
+        view = room.view(p)["game"]
+        assert not view["blind"] and view["hand"] == g.hands[p]
+        assert view["visibleCards"] == [None] * 4

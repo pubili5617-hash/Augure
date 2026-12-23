@@ -43,6 +43,7 @@ pytest                            # règles, 600 parties simulées, serveur
 
 ## Choix de règles
 
+- Première manche à l’aveugle : chaque joueur voit uniquement les cartes des autres jusqu’à la fin des annonces, puis découvre la sienne. Les bots ont exactement la même visibilité.
 - Le joueur à gauche du donneur annonce et ouvre le premier. Le premier donneur est tiré au sort.
 - Avant le départ (solo ou entre amis), choisissez de 1 à 60 / nombre de joueurs manches. Le choix « Toutes » conserve le format complet. La dernière manche choisie se joue sans atout.
 - La première carte de couleur du pli fixe la couleur demandée, même après un Oracle ou un Follet. Il faut suivre si possible ; les cartes spéciales restent jouables à tout moment. Sans la couleur, couper à l’atout est permis mais facultatif.

@@ -302,7 +302,9 @@ class Room:
         if g := self.game:
             out["game"] = {
                 "round": g.round, "rounds": g.rounds, "phase": g.phase, "dealer": g.dealer,
-                "turn": g.turn, "hand": g.hands[me], "legal": g.legal(me), "legalBids": g.legal_bids(me),
+                "turn": g.turn, "hand": [] if g.blind else g.hands[me],
+                "blind": g.blind, "visibleCards": g.visible_cards(me),
+                "legal": g.legal(me), "legalBids": g.legal_bids(me),
                 "counts": [len(h) for h in g.hands], "trumpCard": g.trump_card,
                 "trump": g.trump, "ledSuit": led_suit(g.table()), "trick": g.trick, "winner": g.winner, "bids": g.bids,
                 "won": g.won, "scores": g.scores, "history": g.history,

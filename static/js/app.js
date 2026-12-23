@@ -144,8 +144,14 @@ function joueur(s, i) {
   d.classList.toggle('gagne', g.phase === 'trick_end' && g.winner === i);
   d.classList.toggle('donneur', g.dealer === i);
   d.classList.toggle('absent', !p.on);
-  const m = el('div', 'medaillon');
-  if (portraitSiege(i)) m.append(Object.assign(new Image(), { src: portraitSiege(i), alt: '' }));
+  const visible = g.blind && i !== s.you ? g.visibleCards?.[i] : null;
+  const m = el('div', `medaillon${visible ? ' carte-adverse' : ''}`);
+  if (visible) {
+    const k = carte(visible);
+    k.setAttribute('role', 'img');
+    k.setAttribute('aria-label', `${p.name} : ${nomCarte(visible)}`);
+    m.append(k);
+  } else if (portraitSiege(i)) m.append(Object.assign(new Image(), { src: portraitSiege(i), alt: '' }));
   const plis = el('div', 'plis', bid == null ? '–' : `${won} / ${bid}`);
   plis.setAttribute('aria-label', bid == null ? "pas encore d'annonce" : `${won} plis gagnés sur ${bid} annoncés`);
   if (bid != null) plis.classList.add(won === bid ? 'juste' : won > bid ? 'trop' : 'reste');
@@ -199,7 +205,7 @@ function dessinerCentre(s, avant) {
     if (z.firstChild?.dataset.r === `b${g.round}`) return;
     const p = el('div', 'panneau'), faits = g.bids.filter(b => b != null), n = el('div', `nombres${g.round > 11 ? ' serre' : ''}`);
     p.dataset.r = `b${g.round}`;
-    p.append(el('h2', '', 'Combien de plis ?'),
+    p.append(el('h2', '', g.blind ? 'Annonce à l’aveugle' : 'Combien de plis ?'),
       el('p', '', faits.length ? `Déjà annoncés : ${faits.reduce((a, b) => a + b, 0)} pour ${g.round} à prendre` : 'Vous annoncez en premier'), n);
     const autorisees = new Set(g.legalBids), total = faits.reduce((a, b) => a + b, 0);
     for (let i = 0; i <= g.round; i++) {
@@ -216,7 +222,7 @@ function dessinerCentre(s, avant) {
   }
   if (moi && g.phase === 'choose_trump') {
     const p = el('div', 'panneau'), n = el('div', 'peuples');
-    p.append(el('h2', '', "L'Oracle vous laisse le choix"), el('p', '', "Quel peuple sera l'atout ?"), n);
+    p.append(el('h2', '', "L'Oracle vous laisse le choix"), el('p', '', g.blind ? 'Choisissez l’atout sans voir votre carte.' : "Quel peuple sera l'atout ?"), n);
     for (const c of COULEURS) {
       const b = el('button', `c-${c}`);
       b.append(Object.assign(new Image(), { src: portrait(PEUPLES[c].fichier), alt: '' }), PEUPLES[c].nom);
@@ -225,7 +231,14 @@ function dessinerCentre(s, avant) {
     }
     return z.replaceChildren(p);
   }
-  if (!['play', 'trick_end'].includes(g.phase)) return z.replaceChildren();
+  if (!['play', 'trick_end'].includes(g.phase)) {
+    if (g.blind && g.phase !== 'donne') {
+      const p = el('div', 'panneau');
+      p.append(el('h2', '', 'Manche à l’aveugle'), el('p', '', 'Votre carte reste cachée jusqu’à la fin des annonces.'));
+      return z.replaceChildren(p);
+    }
+    return z.replaceChildren();
+  }
 
   // Pli en cours : on garde les cartes déjà posées, on ajoute les nouvelles.
   let pli = z.querySelector('.pli');
@@ -284,7 +297,7 @@ function ramasser(figures, gagnant) {
 let rectJouee = null;
 
 function dessinerMain(s) {
-  const g = s.game, z = $('main'), n = g.hand.length;
+  const g = s.game, z = $('main'), main = g.blind ? ['?'] : g.hand, n = main.length;
   if (choisie && !g.hand.includes(choisie)) choisie = null;
   const large = z.clientWidth, paysage = innerHeight < 480 && innerWidth > innerHeight;
   const rangs = !paysage && n > (large > 600 ? 13 : 8) ? 2 : 1;
@@ -295,13 +308,19 @@ function dessinerMain(s) {
   z.style.height = `${Math.round(ch + (rangs - 1) * decal)}px`;
   const vues = new Map([...z.children].map(k => [k.dataset.c, k]));
   const monTour = g.phase === 'play' && g.turn === s.you;
-  g.hand.forEach((c, i) => {
+  main.forEach((c, i) => {
     let k = vues.get(c);
     vues.delete(c);
     if (!k) {
-      k = carte(c, 'button');
-      k.type = 'button';
-      k.onclick = () => toucher(c);
+      if (c === '?') {
+        k = dos();
+        k.dataset.c = '?';
+        k.setAttribute('role', 'img');
+      } else {
+        k = carte(c, 'button');
+        k.type = 'button';
+        k.onclick = () => toucher(c);
+      }
       z.append(k);
     }
     const r = Math.floor(i / parRang), nb = r < rangs - 1 ? parRang : n - parRang * (rangs - 1), j = i - r * parRang;
@@ -311,8 +330,8 @@ function dessinerMain(s) {
     k.style.zIndex = i + 1;
     k.classList.toggle('interdite', monTour && !g.legal.includes(c));
     k.classList.toggle('choisie', c === choisie);
-    k.setAttribute('aria-label', nomCarte(c));
-    k.setAttribute('aria-pressed', c === choisie);
+    k.setAttribute('aria-label', c === '?' ? 'Votre carte cachée jusqu’à la fin des annonces' : nomCarte(c));
+    if (c !== '?') k.setAttribute('aria-pressed', c === choisie);
   });
   vues.forEach(k => { rectJouee = k.getBoundingClientRect(); k.remove(); });
 }
@@ -347,6 +366,11 @@ function dessiner(s, avant) {
   $('manche').textContent = `Manche ${g.round} sur ${g.rounds}`;
   $('rivaux').replaceChildren(...Array.from({ length: n - 1 }, (_, k) => joueur(s, (s.you + 1 + k) % n)));
   dessinerMain(s);
+  if (avant?.game?.blind && !g.blind && g.round === 1 && g.phase === 'play') {
+    const corps = $('main').querySelector('.carte .corps');
+    if (corps && !calme) corps.animate([{ transform: 'rotateY(180deg)' }, { transform: 'none' }], { duration: 450, easing: 'ease-out' });
+    if (corps) son('retourne');
+  }
   dessinerMoi(s);
   dessinerAtout(g);
   dessinerDemandee(g);
@@ -375,9 +399,9 @@ async function distribuer(s) {
     await pause(tours * n * pas + 180);
     cartes.forEach((k, i) => {
       k.style.visibility = '';
-      k.querySelector('.corps').animate([{ transform: 'rotateY(180deg)' }, { transform: 'none' }], { duration: 380, delay: i * 18, easing: 'ease-out', fill: 'backwards' });
+      k.querySelector('.corps')?.animate([{ transform: 'rotateY(180deg)' }, { transform: 'none' }], { duration: 380, delay: i * 18, easing: 'ease-out', fill: 'backwards' });
     });
-    son('retourne');
+    if (!g.blind) son('retourne');
     await pause(350);
   }
   // Retournement de l'atout, en grand, puis envol vers son emplacement.
