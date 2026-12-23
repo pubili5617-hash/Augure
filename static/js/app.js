@@ -1,7 +1,8 @@
-import { COULEURS, PEUPLES, carte, chargerPortraits, dos, icone, nomCarte, portrait, portraitSiege } from './cartes.js';
+import { COULEURS, PEUPLES, carte, chargerPortraits, dos, icone, nomCarte, portrait, portraitSiege, roleCarte } from './cartes.js';
 import { alerte, arrive, banniere, calme, eclat, pause, vole } from './effets.js';
 import { demarrer, envoyer, reprendre, siege } from './reseau.js';
 import { basculer, estMuet, reveiller, son } from './sons.js';
+import { intro } from './intro.js';
 
 const $ = id => document.getElementById(id);
 const el = (balise, classe, texte) => {
@@ -21,6 +22,7 @@ let invite = (location.pathname.match(/^\/s\/([a-z]{4})$/i) || [])[1]?.toUpperCa
 
 // ---------------------------------------------------------------- écrans
 function ecran(nom) {
+  if (nom !== 'accueil') intro.fermer();
   for (const id of ['accueil', 'salon', 'jeu']) $(id).hidden = id !== nom;
   if (nom !== 'jeu') { $('vol').replaceChildren(); $('bilan').close(); }
 }
@@ -381,8 +383,8 @@ function dessinerPression(g) {
   const aFaire = g.bids.reduce((a, b, i) => a + Math.max(0, b - g.won[i]), 0);
   const ecart = aFaire - restants;
   const bilan = ecart > 0 ? `${ecart} de trop` : ecart < 0 ? `${-ecart} non demandé${ecart < -1 ? 's' : ''}` : 'Équilibre';
-  z.replaceChildren(el('div', 'pression-total', `${annonces} annoncés / ${g.round} plis`),
-    el('div', 'pression-reste', `${aFaire} à faire / ${restants} restants`),
+  z.replaceChildren(el('div', 'pression-total', `${annonces} annoncé${annonces === 1 ? '' : 's'} / ${g.round} pli${g.round === 1 ? '' : 's'}`),
+    el('div', 'pression-reste', `${aFaire} à faire / ${restants} restant${restants === 1 ? '' : 's'}`),
     el('strong', `pression-ecart${ecart ? ' tension' : ''}`, bilan));
 }
 
@@ -573,10 +575,14 @@ function collection() {
   for (const k of [...COULEURS, 'O', 'F']) {
     const special = !COULEURS.includes(k), n = special ? 4 : 13;
     const groupe = el('section', `collection-groupe c-${k}`);
-    const h = el('h3', 'collection-titre', special ? (k === 'O' ? 'Oracles · mages' : 'Follets · fous') : PEUPLES[k].nom);
+    const h = el('h3', 'collection-titre', special ? (k === 'O' ? 'Oracles · mages' : 'Follets · fous') : `${PEUPLES[k].nom} · ${PEUPLES[k].univers}`);
     h.prepend(Object.assign(document.createElement('span'), { innerHTML: icone(k) }));
     const g = el('div', 'collection-grille');
-    for (let v = 1; v <= n; v++) g.append(carte(`${k}${v}`, 'div', true));
+    for (let v = 1; v <= n; v++) {
+      const c = `${k}${v}`, f = el('figure');
+      f.append(carte(c, 'div', true), el('figcaption', '', roleCarte(c)));
+      g.append(f);
+    }
     groupe.append(h, g);
     z.append(groupe);
   }
@@ -636,6 +642,6 @@ function surStatut(ouvert) {
   if (s && invite && s.code !== invite) siege.oublier();
   // Avec un siège en mémoire, on attend la réponse du serveur avant d'afficher l'accueil.
   if (siege.lire()) setTimeout(() => { if (!etat) accueil(); }, 2500);
-  else accueil();
+  else { accueil(); if (!invite) intro.ouvrir(); }
   demarrer(recevoir, surStatut);
 })();

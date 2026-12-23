@@ -87,6 +87,25 @@ def test_interface_versionnee_et_sans_cache(client):
     assert client.get("/static/style.css").headers["cache-control"] == "no-store"
 
 
+def test_cinematique_et_univers(client):
+    import re
+    page = client.get("/").text
+    assert 'id="intro"' in page and 'id="intro-passer"' in page
+    assert 'id="intro-revoir"' in page
+    assert len(re.findall('data-scene hidden', page)) == 5
+    # Images chargées au lancement de l'intro seulement, toutes servies par FastAPI.
+    sources = re.findall(r'data-src="([^"]+)"', page)
+    assert len(sources) == 8
+    for url in sources:
+        assert url.startswith(main.ASSET_PREFIX)
+        response = client.get(url)
+        assert response.status_code == 200 and response.headers["content-type"] == "image/webp"
+    intro = client.get(f"{main.ASSET_PREFIX}/js/intro.js").text
+    assert "sessionStorage" in intro and "prefers-reduced-motion" in intro
+    cartes = client.get(f"{main.ASSET_PREFIX}/js/cartes.js").text
+    assert all(role in cartes for role in ("Moussaillon", "Capitaine", "Roi gobelin", "Monarque", "Cheffe de clan"))
+
+
 def test_portraits_du_paquet_complet(client):
     from app.rules import DECK
     import hashlib

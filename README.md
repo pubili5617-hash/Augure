@@ -3,6 +3,8 @@
 Jeu de plis et de prédictions en ligne, en français, pensé pour le téléphone.
 Seul contre 2 à 5 bots, ou entre amis (3 à 6 joueurs) avec un code à 4 lettres. Sans compte.
 
+Univers original de bande dessinée fantasy : quatre peuples (pirates, gobelins, aristocrates, clans du désert), 60 illustrations distinctes et une courte cinématique d’ouverture que l’on peut passer ou rejouer.
+
 ## Mettre en ligne depuis un téléphone (Render, offre gratuite)
 
 1. Dans le navigateur, ouvrez **render.com** et connectez-vous avec GitHub.

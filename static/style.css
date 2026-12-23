@@ -251,3 +251,90 @@ td.total{font-weight:700}
 .collection-grille .carte .face,.collection-grille .carte .corps,.collection-grille .carte .dos{border-radius:6px}
 .collection-grille .carte .coin{font-size:100cqi}
 .collection-grille .carte .carte-nom{font-size:13.5cqi;bottom:4.5cqi;left:4cqi;right:40cqi;padding:1.5cqi 2cqi;border-radius:3px}
+
+/* Direction artistique : bande dessinée fantasy, encres et couleurs héraldiques. */
+.carte{
+  --plaque:var(--c);
+  box-shadow:0 3px 8px #000b,0 0 0 1px #08080bbd;
+}
+.carte .face{border-width:calc(var(--cw)*.047);border-color:var(--c)}
+.carte .face::after{box-shadow:inset 0 0 0 1.4px #0e1116, inset 0 0 5px #090911a0}
+.carte .coin{background:var(--plaque);color:var(--encre-carte);border:1px solid #101217b0;border-top:none;border-left:none;box-shadow:1px 2px 0 #07080cb8}
+.carte.c-M{--plaque:#56aff3;--encre-carte:#081d37}
+.carte.c-R{--plaque:#72d983;--encre-carte:#0b2412}
+.carte.c-A{--plaque:#f7ce55;--encre-carte:#39230b}
+.carte.c-B{--plaque:#ff7770;--encre-carte:#310d15}
+.carte.c-O{--plaque:#eee8dd;--encre-carte:#242132}
+.carte.c-F{--plaque:#17191e;--encre-carte:#fffaf0}
+.carte-nom{background:#121420f2;color:var(--plaque);text-overflow:ellipsis;font-size:.12em;border-color:var(--plaque);border-radius:0 .04em 0 0;letter-spacing:0}
+.carte.c-O .carte-nom{background:#eee8dd;color:#242132}
+.carte.c-F .carte-nom{color:#fffaf0;background:repeating-linear-gradient(135deg,#17191e 0 5px,#262831 5px 10px)}
+.carte .dos{
+  background:
+    radial-gradient(circle at 50% 50%,#f2dfad 0 4%,#111827 4.5% 10%,#c09d50 10.5% 11.4%,transparent 12%),
+    radial-gradient(circle at 50% 50%,transparent 0 31%,#bca26a 31.5% 32%,transparent 32.5% 47%,#bca26a 47.5% 48%,transparent 48.5%),
+    conic-gradient(from 45deg,#162d45 0 25%,#223d29 25% 50%,#493811 50% 75%,#43242d 75% 100%);
+  border:calc(var(--cw)*.055) double #c5a465;
+}
+.collection-grille{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:.8rem .5rem}
+.collection-grille figure{min-width:0;margin:0;text-align:center}
+.collection-grille figcaption{font-size:.76rem;line-height:1.1;margin:.3rem 0 0;color:var(--lune);overflow-wrap:anywhere;min-height:1.65rem}
+.collection-grille .carte .carte-nom{font-size:12cqi}
+.collection-titre{flex-wrap:wrap}
+#accueil .eventail{filter:drop-shadow(0 13px 15px #0008)}
+#accueil h1{text-shadow:0 2px 0 #4c3422,0 5px 18px #d4ae6940}
+#accueil .btn.fort{background:#e8c67d;border-color:#f5dc9e;color:#292016;box-shadow:0 2px 0 #a47a3e}
+#accueil .btn:not(.fort){border-color:#7c704c;background:#182034}
+.liens-accueil{gap:.15rem .9rem}
+
+/* Cinématique courte, localisée et sans vidéo lourde. */
+#intro{
+  position:fixed;inset:0;z-index:100;isolation:isolate;overflow:hidden;
+  background:#080912;color:#faf0d7;
+}
+.intro-scene,.intro-final{position:absolute;inset:0;overflow:hidden;background:#10121c}
+.intro-scene::before{content:"";position:absolute;inset:0;background:var(--c);opacity:.28;z-index:1;mix-blend-mode:color}
+.intro-decor{position:absolute;width:100%;height:100%;object-fit:cover;object-position:center;filter:brightness(.67) saturate(.92);animation:intro-pan 1.7s ease-out both}
+.intro-scene::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,#0709119c,transparent 30%,transparent 38%,#080913b0 64%,#080912 100%)}
+.intro-heros{
+  position:absolute;z-index:3;top:10%;left:50%;width:min(69vw,40dvh);height:auto;max-height:61dvh;aspect-ratio:2/3;object-fit:cover;
+  border:4px solid var(--c);outline:2px solid #10121a;box-shadow:0 0 0 10px #080911ae,0 15px 40px #000a;
+  transform:translateX(-50%) rotate(-5deg);animation:intro-personnage 1.55s cubic-bezier(.15,.65,.25,1) both;
+}
+.intro-texte{
+  position:absolute;z-index:4;bottom:max(10dvh,5rem);left:0;right:0;text-align:center;padding:0 1.25rem;
+  animation:intro-texte .45s .14s cubic-bezier(.2,.8,.2,1) both;
+}
+.intro-symbole{display:inline-grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;border:2px solid var(--c);background:#10131ee6;color:var(--c);box-shadow:0 2px 10px #0008}
+.intro-symbole svg{width:1.35rem;height:1.35rem}
+.intro-texte h2{color:var(--c);font:600 clamp(3rem,15vw,7.5rem)/.95 var(--titre);letter-spacing:-.02em;text-shadow:0 3px 0 #090b12,0 9px 22px #000}
+.intro-texte p,.intro-final p{font-size:clamp(1rem,4.5vw,1.35rem);font-weight:700;line-height:1.18;text-shadow:0 2px 7px #000}
+.intro-final{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:radial-gradient(circle,#3a2648,#11182b 52%,#080911 85%)}
+.intro-final::before{content:"";position:absolute;inset:5%;background:url(grimoire.svg) center/contain no-repeat;opacity:.18;pointer-events:none}
+.intro-final h2{z-index:1;font:600 clamp(4.5rem,24vw,10rem)/.9 var(--titre);color:#f2d18a;text-shadow:0 3px 0 #6a402b,0 0 35px #d6aa6377;animation:intro-logo .7s both}
+.intro-final p{z-index:1;margin-top:1rem}
+.intro-blasons{display:flex;gap:.7rem;z-index:1;margin-bottom:1.4rem}
+.intro-blasons span{display:grid;place-items:center;width:2.75rem;height:2.75rem;background:#10131d;border:2px solid var(--c);color:var(--c);transform:rotate(45deg);box-shadow:0 0 16px color-mix(in srgb,var(--c) 32%,transparent)}
+.intro-blasons svg{width:1.5rem;height:1.5rem;transform:rotate(-45deg)}
+.intro-passer{position:absolute;top:max(1rem,env(safe-area-inset-top));right:max(1rem,env(safe-area-inset-right));z-index:5;min-height:44px;padding:.45rem .85rem;color:#fff4d5;border:1px solid #ebd5ab80;border-radius:7px;background:#0b0e18df;font-size:1rem;font-weight:700}
+.intro-progres{position:absolute;bottom:max(1.6rem,calc(env(safe-area-inset-bottom) + .6rem));left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:.4rem;width:min(42%,12rem)}
+.intro-progres i{height:3px;flex:1;background:#ffffff25;border-radius:10px}
+.intro-progres i.vu{background:#f2d18a}
+@keyframes intro-pan{from{transform:scale(1.15) translateY(2%)}to{transform:scale(1.03)}}
+@keyframes intro-personnage{from{opacity:0;transform:translate(-42%,4%) rotate(2deg) scale(1.1)}to{opacity:1;transform:translateX(-50%) rotate(-5deg) scale(1)}}
+@keyframes intro-texte{from{opacity:0;translate:0 1.2rem}to{opacity:1;translate:0 0}}
+@keyframes intro-logo{from{opacity:0;transform:scale(.75)}to{opacity:1;transform:scale(1)}}
+@media(min-width:700px) and (min-height:481px){
+  .intro-heros{left:72%;top:12%;width:min(43vw,46dvh);max-height:76dvh}
+  .intro-texte{text-align:left;left:8%;right:48%;bottom:23%}
+  .intro-scene::after{background:linear-gradient(90deg,#080912f0, #0809126b 48%,transparent 75%),linear-gradient(0deg,#080912bd,transparent 35%)}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .intro-heros{left:72%;top:8%;width:43dvh;max-height:80dvh}
+  .intro-texte{text-align:left;left:9%;right:47%;bottom:16%}
+  .intro-texte h2{font-size:3.3rem}.intro-symbole{width:2rem;height:2rem}
+  .intro-final h2{font-size:5.5rem}
+}
+@media(prefers-reduced-motion:reduce){
+  #intro *{animation:none!important}
+}
