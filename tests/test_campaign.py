@@ -1,0 +1,91 @@
+"""Régressions du mode histoire : mêmes règles, nouvelles rencontres."""
+import os
+import random
+
+os.environ["AUGURE_SPEED"] = "0"
+os.environ["AUGURE_GRACE"] = "0"
+
+from fastapi.testclient import TestClient
+
+from app import bots
+from app.campaign import MISSIONS, REGIONS, opponents
+from app.main import app
+from app.rules import Game, winning_index, score
+
+
+def test_campaign_every_mission_is_playable():
+    assert list(MISSIONS) == list(range(1, 30))
+    assert len(REGIONS) == 6
+    for mission in MISSIONS.values():
+        roster = opponents(mission)
+        assert roster[0] == (mission["nom"], mission["portrait"])
+        assert len(roster) == mission["bots"]
+        assert len(set(name for name, _ in roster)) == len(roster)
+        rng = random.Random(mission["id"])
+        game = Game(mission["bots"] + 1, rng, rounds=mission["rounds"])
+        while game.phase != "game_end":
+            if game.phase in ("round_end", "trick_end"):
+                game.advance()
+            else:
+                bots.act(game, game.turn, rng)
+        assert len(game.history) == mission["rounds"]
+        for rec in game.history:
+            assert sum(rec["won"]) == rec["round"]
+            assert sum(rec["bids"]) != rec["round"]
+            assert rec["deltas"] == [score(b, w) for b, w in zip(rec["bids"], rec["won"])]
+
+
+def test_prologue_puzzles_match_the_real_rules():
+    assert winning_index(["A13", "M8", "O1"], "M") == 2
+    assert winning_index(["A13", "M4", "F1"], "M") == 1
+
+
+def get_game(ws):
+    for _ in range(500):
+        message = ws.receive_json()
+        if message["t"] == "state" and message.get("game"):
+            return message
+    raise AssertionError("État du jeu manquant")
+
+
+def test_campaign_character_and_reconnect():
+    with TestClient(app) as client:
+        for i in [1, 5, 10, 15, 20, 25, 29]:
+            n = MISSIONS[i]
+            with client.websocket_connect("/ws") as ws:
+                # The server, not the client, chooses the campaign settings.
+                ws.send_json({"t": "solo", "mission": i, "bots": 2, "rounds": 1, "name": "Voyageur"})
+                seat = ws.receive_json()
+                assert seat["t"] == "seat"
+                state = get_game(ws)
+                assert state["mission"] == i
+                assert len(state["players"]) == n["bots"] + 1
+                assert state["game"]["rounds"] == n["rounds"]
+                assert state["players"][1]["name"] == n["nom"]
+                assert state["players"][1]["portrait"] == n["portrait"]
+            with client.websocket_connect("/ws") as ws:
+                ws.send_json({"t": "resume", "code": seat["code"], "token": seat["token"]})
+                assert ws.receive_json()["t"] == "seat"
+                assert get_game(ws)["mission"] == i
+                ws.send_json({"t": "leave"})
+        with client.websocket_connect("/ws") as ws:
+            ws.send_json({"t": "solo", "mission": 99, "bots": 2, "rounds": 1, "name": "Test"})
+            assert ws.receive_json()["t"] == "error"
+        with client.websocket_connect("/ws") as ws:
+            ws.send_json({"t": "solo", "bots": 2, "rounds": 3, "name": "Test"})
+            state = get_game(ws)
+            assert "mission" not in state
+            assert state["game"]["rounds"] == 3
+
+
+def test_campaign_assets_and_markup():
+    with TestClient(app) as client:
+        assert client.get("/api/sante").json() == {"ok": True}
+        html = client.get("/").text
+        for ident in ("histoire-prologue", "histoire-carte", "histoire-rencontre",
+                      "histoire-journal", "histoire-evenement", "mission-lancer"):
+            assert f'id="{ident}"' in html
+        assert client.get("/static/histoire/campagne.json").json() == REGIONS
+        for file in ("carte-eldoria.webp", *(f"personnage-{k}.webp" for k in "MRABOF")):
+            response = client.get(f"/static/histoire/{file}")
+            assert response.status_code == 200 and response.headers["content-type"] == "image/webp"

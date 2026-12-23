@@ -16,6 +16,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from .rooms import Conn, Lobby, Room, Seat
+from .campaign import mission_for
 from .rules import RuleError, round_count
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
@@ -179,13 +180,15 @@ class Session:
         if t == "ping":
             self.conn.send({"t": "pong"})
         elif t == "solo":
-            count = m.get("bots")
+            mission = mission_for(m["mission"]) if m.get("mission") is not None else None
+            count = mission["bots"] if mission else m.get("bots")
             if type(count) is not int or not 2 <= count <= 5:
                 raise RuleError("Choisissez de 2 à 5 bots.")
-            rounds = m.get("rounds")
+            rounds = mission["rounds"] if mission else m.get("rounds")
             round_count(count + 1, rounds)  # valider avant de créer le salon
             avatar = clean_avatar(m.get("avatar"))
             room = lobby.create(solo=True)
+            room.mission = mission
             seat = room.add_human(clean_name(m.get("name")), avatar)
             room.bots = count
             room.rounds = rounds
@@ -251,3 +254,4 @@ async def websocket(ws: WebSocket):
     finally:
         session.release()
         writer.cancel()
+

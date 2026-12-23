@@ -10,6 +10,7 @@ import time
 from dataclasses import dataclass, field
 
 from . import bots
+from .campaign import opponents
 from .rules import MAX_PLAYERS, MIN_PLAYERS, Game, RuleError, led_suit, round_count
 
 log = logging.getLogger("augure")
@@ -61,6 +62,7 @@ class Seat:
     conn: Conn | None = None
     left: bool = False
     since: float = field(default_factory=time.monotonic)  # dernier changement de présence
+    portrait: str | None = None
 
     @property
     def human(self) -> bool:
@@ -72,6 +74,7 @@ class Room:
         self.code, self.solo = code, solo
         self.seats: list[Seat] = []
         self.bots = 0
+        self.mission: dict | None = None
         self.rounds: int | None = None  # None = toutes les manches possibles
         self.host: Seat | None = None
         self.game: Game | None = None
@@ -185,9 +188,9 @@ class Room:
         if not MIN_PLAYERS <= total <= MAX_PLAYERS:
             raise RuleError("Il faut de 3 à 6 joueurs : ajoutez des bots.")
         self._clamp_rounds()
-        names = self.rng.sample(BOT_NAMES, len(BOT_NAMES))
-        for name in names[:self.bots]:
-            self.seats.append(Seat(self.unique_name(name), is_bot=True))
+        names = opponents(self.mission) if self.mission else [(name, None) for name in self.rng.sample(BOT_NAMES, len(BOT_NAMES))]
+        for name, portrait in names[:self.bots]:
+            self.seats.append(Seat(self.unique_name(name), is_bot=True, portrait=portrait))
         self.game = Game(total, self.rng, rounds=self.rounds)
         self.ready.clear()
         self.fresh_deal = True
@@ -293,11 +296,13 @@ class Room:
     def view(self, me: int) -> dict:
         out = {
             "t": "state", "code": self.code, "solo": self.solo, "you": me,
+            **({"mission": self.mission["id"]} if self.mission else {}),
             "host": self.seats.index(self.host) if self.host in self.seats else None,
             "bots": self.bots, "rounds": self.rounds, "maxRounds": self.max_rounds,
             "players": [
                 {"name": s.name, "bot": not s.human, "on": s.is_bot or s.left or bool(s.conn),
-                 **({"avatar": s.avatar} if s.avatar and s.human else {})}
+                 **({"avatar": s.avatar} if s.avatar and s.human else {}),
+                 **({"portrait": s.portrait} if s.portrait and s.is_bot else {})}
                 for s in self.seats
             ],
             "game": None,
@@ -361,3 +366,4 @@ class Lobby:
                 self.sweep()
             except Exception:
                 log.exception("Ménage des salons")
+

@@ -184,8 +184,90 @@
 <div id="alerte" role="status" aria-live="polite"></div>
 <div id="reseau" role="status" hidden>Reconnexion en cours…</div>
 
-<dialog id="histoire"><h2>Eldoria</h2><p id="histoire-score"></p><div class="defile" id="histoire-corps"></div><form method="dialog"><button class="btn">Retour</button></form></dialog>
-<dialog id="mission-detail"><h2 id="mission-titre"></h2><p id="mission-details"></p><button class="btn fort" id="mission-lancer">Jouer</button><form method="dialog"><button class="btn">Retour</button></form></dialog>
+<dialog id="histoire" aria-labelledby="histoire-titre">
+  <header class="histoire-entete">
+    <button class="histoire-rond" id="histoire-retour" type="button" aria-label="Retour à l’accueil">←</button>
+    <div><h2 id="histoire-titre">Eldoria</h2><p id="histoire-score">La Prophétie des quatre couronnes</p></div>
+    <button class="histoire-rond btn-son" type="button" aria-label="Couper le son"><svg><use href="#i-son"/></svg></button>
+  </header>
+  <div id="histoire-corps" class="histoire-defile">
+    <section id="histoire-chargement" class="histoire-chargement">Ouverture du grimoire…</section>
+    <section id="histoire-prologue" class="histoire-prologue" hidden>
+      <div class="prologue-decor">
+        <div class="prologue-lueur" aria-hidden="true"></div>
+        <span class="prologue-etape" id="prologue-etape">Prologue</span>
+        <img id="prologue-personnage" alt="" class="prologue-personnage" width="180" height="260">
+        <div class="prologue-poussiere" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="prologue-recit">
+        <h3 id="prologue-titre"></h3>
+        <p id="prologue-nom" class="histoire-interlocuteur"></p>
+        <p id="prologue-texte" class="histoire-parole" aria-live="polite"></p>
+        <div id="prologue-cartes" class="prologue-cartes" hidden></div>
+        <p id="prologue-reponse" class="prologue-reponse" role="status" hidden></p>
+        <button id="prologue-suite" class="btn fort histoire-action" type="button">Continuer</button>
+        <button id="prologue-passer" class="lien" type="button">Passer le prologue</button>
+      </div>
+    </section>
+    <section id="histoire-monde" class="histoire-monde" hidden>
+      <div class="histoire-carte-colonne">
+        <div class="histoire-carte-entete"><div><h3>Carte des royaumes</h3><p>Touchez les personnages et les lueurs.</p></div><button id="histoire-zoom" class="histoire-petit-bouton" type="button" aria-pressed="false">⤢ Agrandir</button></div>
+        <div id="histoire-carte-viewport" class="histoire-carte-viewport">
+          <div id="histoire-carte" class="histoire-carte">
+            <img class="histoire-carte-image" src="/static/histoire/carte-eldoria.webp" alt="Carte illustrée des royaumes fictifs d’Eldoria" width="1100" height="699">
+            <div class="histoire-brume" aria-hidden="true"></div>
+            <div id="histoire-route" aria-hidden="true"></div>
+            <div id="histoire-caches"></div>
+            <div id="histoire-pions"></div>
+            <div id="histoire-voyageur" class="histoire-voyageur" aria-hidden="true"><img src="/static/histoire/personnage-F.webp" alt=""><span>Arlequin</span></div>
+          </div>
+        </div>
+        <div class="histoire-sceaux" id="histoire-sceaux" aria-label="Sceaux obtenus"></div>
+        <div class="histoire-carte-actions"><button type="button" class="histoire-petit-bouton" id="histoire-journal-ouvrir">☷ Carnet de voyage <span id="histoire-reliques"></span></button><button type="button" class="histoire-petit-bouton" id="histoire-revoir">↺ Prologue</button></div>
+      </div>
+      <section id="histoire-rencontre" class="histoire-rencontre" aria-labelledby="histoire-rencontre-titre">
+        <div class="histoire-rencontre-scene">
+          <img id="histoire-npc" class="histoire-npc" alt="" width="180" height="260">
+          <div class="histoire-rencontre-texte">
+            <p class="histoire-chapitre" id="histoire-chapitre"></p>
+            <h3 id="histoire-rencontre-titre"></h3>
+            <p id="histoire-npc-nom" class="histoire-interlocuteur"></p>
+            <p id="histoire-dialogue" class="histoire-parole"></p>
+          </div>
+        </div>
+        <div class="histoire-rencontre-bas">
+          <p id="histoire-etapes-titre" class="histoire-etapes-titre"></p>
+          <div id="histoire-etapes" class="histoire-etapes" aria-label="Étapes du chapitre"></div>
+          <div class="histoire-defi-infos" id="histoire-defi-infos"></div>
+          <button type="button" class="btn fort histoire-action" id="histoire-defier">Accepter le défi</button>
+        </div>
+      </section>
+    </section>
+  </div>
+</dialog>
+<dialog id="mission-detail" class="histoire-fenetre" aria-labelledby="mission-titre">
+  <div id="mission-scene" class="mission-scene">
+    <img id="mission-personnage" alt="" class="mission-personnage" width="180" height="260">
+    <div><p id="mission-region" class="histoire-chapitre"></p><h2 id="mission-titre"></h2><p id="mission-dialogue" class="histoire-parole"></p></div>
+  </div>
+  <p id="mission-details"></p>
+  <ul id="mission-objectifs" class="mission-objectifs"></ul>
+  <button class="btn fort histoire-action" id="mission-lancer" type="button">À la table !</button>
+  <form method="dialog"><button class="lien">Retour à la carte</button></form>
+</dialog>
+<dialog id="histoire-evenement" class="histoire-fenetre histoire-evenement" aria-labelledby="evenement-titre">
+  <div class="evenement-scene">
+    <img id="evenement-personnage" alt="" width="180" height="260">
+    <span id="evenement-sceau" class="evenement-sceau" aria-hidden="true"></span>
+  </div>
+  <h2 id="evenement-titre"></h2><p id="evenement-etoiles" class="evenement-etoiles"></p>
+  <p id="evenement-texte" class="histoire-parole"></p>
+  <button id="evenement-suite" class="btn fort histoire-action" type="button">Poursuivre le voyage</button>
+</dialog>
+<dialog id="histoire-journal" class="histoire-fenetre" aria-labelledby="journal-titre">
+  <h2 id="journal-titre">Carnet de voyage</h2><p id="journal-message"></p><div id="journal-corps" class="defile"></div>
+  <form method="dialog"><button class="btn fort histoire-action">Retour à la carte</button></form>
+</dialog>
 <dialog id="collection" aria-labelledby="collection-titre">
   <h2 id="collection-titre">Les 60 cartes</h2>
   <div class="defile" id="collection-corps"></div>

@@ -26,7 +26,7 @@ let invite = (location.pathname.match(/^\/s\/([a-z]{4})$/i) || [])[1]?.toUpperCa
 function ecran(nom) {
   if (nom !== 'accueil') {
     intro.fermer();
-    for (const id of ['solo-configuration', 'amis-configuration']) $(id).close();
+    for (const id of ['solo-configuration', 'amis-configuration', 'histoire', 'mission-detail', 'histoire-journal', 'histoire-evenement']) $(id).close();
   }
   for (const id of ['accueil', 'salon', 'jeu']) $(id).hidden = id !== nom;
   if (nom !== 'jeu') { $('vol').replaceChildren(); $('bilan').close(); }
@@ -90,7 +90,10 @@ function entrer(m) {
   if (!envoyer({ ...m, name: nom(), avatar: profil.photo }, true)) alerte('Connexion au serveur…');
 }
 let mission = null, retourHistoire = false;
-histoire.init(n => { mission = n; entrer({t:'solo',bots:n.bots,rounds:n.rounds}); });
+histoire.init(n => {
+  if (profil.enCours) { histoire.ouvrir(); return alerte('Patientez pendant la préparation de votre photo.'); }
+  mission = n; entrer({t:'solo',mission:n.id,bots:n.bots,rounds:n.rounds});
+});
 $('btn-solo').onclick = () => { mission=null; $('solo-configuration').close(); entrer({ t: 'solo', bots: soloBots, rounds: soloManches }); };
 $('btn-creer').onclick = () => { mission=null; $('amis-configuration').close(); entrer({ t: 'create' }); };
 $('code').oninput = () => { $('code-erreur').hidden = true; };
@@ -154,7 +157,7 @@ function avatarJoueur(p, i, classe = '') {
   const img = new Image();
   img.className = classe;
   img.alt = '';
-  const fallback = portraitSiege(i);
+  const fallback = (p.portrait && portrait(p.portrait)) || portraitSiege(i);
   if (p.avatar) img.onerror = () => { img.onerror = null; if (fallback) img.src = fallback; };
   img.src = p.avatar || fallback;
   return img;
@@ -515,7 +518,7 @@ function bilan(s, avant) {
   b.textContent = fini ? (s.solo ? 'Rejouer' : hote ? 'Revenir au salon' : "L'hôte peut relancer") : pret ? 'En attente des autres…' : `Manche ${g.round + 1}`;
   b.onclick = () => envoyer({ t: fini ? 'again' : 'ready' }) || alerte('Reconnexion en cours…');
   if (fini && s.solo && mission) {
-    const resultat = histoire.resultat(mission, rangs.find(r=>r.i===s.you), g.history, s.you);
+    const resultat = histoire.resultat(mission, rangs.find(r=>r.i===s.you), g.history, s.you, s.code);
     $('bilan-corps').append(el('p','',resultat));
     b.textContent='Retour à la carte'; b.disabled=false;
     b.onclick=()=>{retourHistoire=true; quitter();};
@@ -561,6 +564,9 @@ function signaler(s, avant) {
 function recevoirEtat(s) {
   const avant = etat;
   etat = s;
+  mission = s.solo && s.mission ? histoire.niveau(s.mission) : null;
+  if (mission) $('jeu').dataset.campagne = ['marees','ronces','astres','braises','astralis','fous'][mission.c];
+  else delete $('jeu').dataset.campagne;
   const url = s.solo ? '/' : `/s/${s.code}`;
   if (location.pathname !== url) history.replaceState(null, '', url);
   if (!s.game) { distribue = false; return salon(s); }
@@ -632,6 +638,7 @@ document.addEventListener('click', e => {
   }
 });
 function quitter() {
+  if (mission) retourHistoire = true;
   if (!envoyer({ t: 'leave' })) recevoir({ t: 'left' });
 }
 $('depart-oui').onclick = () => { $('depart').close(); quitter(); };
@@ -662,7 +669,7 @@ function surStatut(ouvert) {
   boutonSon();
   compteurSolo();
   $('nom').value = localStorage.getItem('augure.nom') || '';
-  await chargerPortraits();
+  await Promise.all([chargerPortraits(), histoire.preparer()]);
   $('eventail').replaceChildren(...['F1', 'B13', 'M12', 'R11', 'A13', 'O1'].map((c, i) => {
     const k = carte(c);
     k.style.setProperty('--a', `${(i - 2.5) * 11}deg`);

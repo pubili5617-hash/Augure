@@ -516,3 +516,194 @@ td.total{font-weight:700}
   #accueil .mode:nth-child(2){animation-delay:.06s}
 }
 @keyframes accueil-entree{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+
+/* ELDORIA — carnet vivant, carte exploratoire et rencontres animées. */
+#histoire{
+  --or-histoire:#e9c989;--ivoire-histoire:#f8ecd0;
+  width:min(100%,1080px);max-width:100%;height:min(100dvh,850px);max-height:100dvh;
+  padding:0;gap:0;overflow:hidden;border:1px solid #bd975d90;border-radius:20px;
+  background:radial-gradient(ellipse at 42% 0%,#2c3147,#101521 52%,#0b101a 92%);
+  text-align:left;color:var(--ivoire-histoire);box-shadow:0 25px 100px #000b;
+}
+#histoire[open]{display:flex}
+.histoire-entete{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #d6b47438;background:#0d121dcf;flex:none}
+.histoire-entete h2{font-size:clamp(2rem,7vw,2.7rem);line-height:.95;color:#f6dfa9}
+.histoire-entete p{font:400 .73rem/1.2 system-ui,sans-serif;color:#c3b58f;margin-top:4px}
+.histoire-rond{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid #b8945f66;border-radius:50%;background:#192233;color:#e9c989;font:600 1.35rem/1 system-ui,sans-serif}
+.histoire-rond svg{width:21px;height:21px}
+#histoire-corps.histoire-defile{display:block;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0;scrollbar-color:#88724d #162030}
+.histoire-chargement{padding:3rem 1rem;text-align:center;color:#e9c989}
+.histoire-monde{padding:16px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+.histoire-carte-colonne{min-width:0;display:grid;gap:10px}
+.histoire-carte-entete{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.histoire-carte-entete h3{font-size:1.55rem;color:#f0d7a1}
+.histoire-carte-entete p{font:.72rem/1.25 system-ui,sans-serif;color:#bac0cd;margin-top:3px}
+.histoire-petit-bouton{min-height:42px;padding:6px 10px;background:#1a2535;border:1px solid #947b4e70;border-radius:8px;color:#e9c989;font:600 .72rem/1.2 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.histoire-petit-bouton:active,.histoire-rond:active{background:#324159}
+.histoire-carte-viewport{overflow:hidden;border:1px solid #bd975d;border-radius:11px;background:#162b37;box-shadow:0 4px 18px #0007;position:relative}
+.histoire-carte{position:relative;isolation:isolate;width:100%;aspect-ratio:1100/699;min-width:0;user-select:none;overflow:hidden}
+.histoire-carte-image{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none}
+.histoire-brume{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 68% 5%,#f1e7c94a,transparent 28%),linear-gradient(180deg,#0f223826,transparent 50%,#08151e26);mix-blend-mode:screen;animation:histoire-brume 7s ease-in-out infinite alternate}
+@keyframes histoire-brume{from{opacity:.35}to{opacity:.8}}
+#histoire-route,#histoire-pions,#histoire-caches{position:absolute;inset:0;pointer-events:none}
+#histoire-route{z-index:1}
+#histoire-caches{z-index:4}
+#histoire-pions{z-index:5}
+.histoire-route-point{position:absolute;left:var(--x);top:var(--y);width:6px;height:6px;translate:-50% -50%;border:1px solid #5b3b0f;background:#ffe69a;border-radius:50%;box-shadow:0 0 5px #ffe2a6;animation:route-etoile .35s var(--delai) both}
+@keyframes route-etoile{from{opacity:0;scale:.3}to{opacity:1;scale:1}}
+.histoire-pion{--taille:clamp(48px,8vw,82px);position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-58%);width:var(--taille);height:calc(var(--taille)*1.24);border:0;background:none;pointer-events:auto;padding:0;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 2px #11101cbb);z-index:1;isolation:isolate}
+.histoire-pion img{height:100%;width:100%;object-fit:contain;display:block;pointer-events:none;animation:pion-respire 2.8s ease-in-out infinite alternate;transform-origin:50% 95%}
+.histoire-pion:nth-child(2n) img{animation-delay:-1.3s}
+.histoire-pion::before{content:"";position:absolute;left:12%;right:12%;bottom:3%;height:15%;border-radius:50%;background:#18242cc5;z-index:-1;box-shadow:0 0 0 2px #efd28b9c}
+.histoire-pion.selectionne{z-index:3;filter:drop-shadow(0 0 6px #fff3ac) drop-shadow(0 3px 2px #000)}
+.histoire-pion.selectionne::before{box-shadow:0 0 0 2px #fff1a6,0 0 10px 5px #ffd871b5;animation:pion-cercle 1.8s ease-in-out infinite alternate}
+.histoire-pion.verrouille img{filter:saturate(.6) brightness(.66)}
+.histoire-pion.conquis .histoire-pion-symbole{box-shadow:0 0 8px #fff2a1;border-color:#fff2a1}
+.histoire-pion-symbole{position:absolute;bottom:-6px;right:-2px;display:grid;place-items:center;width:clamp(22px,4vw,27px);height:clamp(22px,4vw,27px);border:1px solid var(--c);border-radius:50%;background:#16222b;color:var(--c);font-size:.77rem;line-height:1}
+.histoire-pion-symbole svg{width:65%;height:65%}
+@keyframes pion-respire{from{translate:0 0;scale:1}to{translate:0 -4px;scale:1.025}}
+@keyframes pion-cercle{from{opacity:.75}to{opacity:1}}
+.histoire-cache{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);pointer-events:auto;width:44px;height:44px;border:0;background:none;color:#fff4ab;font:800 2rem/1 Georgia,serif;text-shadow:0 0 5px #6b4218,0 0 16px #f6c144,0 0 8px #fff;animation:cache-etincelle 1.8s ease-in-out infinite alternate;z-index:2}
+@keyframes cache-etincelle{from{scale:.68;opacity:.72}to{scale:1;opacity:1}}
+.histoire-voyageur{--x:22%;--y:70%;position:absolute;z-index:6;left:var(--x);top:var(--y);transform:translate(-50%,-50%);display:flex;align-items:center;flex-direction:column;gap:1px;pointer-events:none;transition:left .85s cubic-bezier(.2,.8,.25,1),top .85s cubic-bezier(.2,.8,.25,1);filter:drop-shadow(0 2px 3px #000)}
+.histoire-voyageur.sans-transition{transition:none}
+.histoire-voyageur img{width:clamp(25px,4vw,39px);height:clamp(25px,4vw,39px);border-radius:50%;border:2px solid #ffe3a2;box-shadow:0 0 6px #ffdb8d}
+.histoire-voyageur span{color:#fff3d4;background:#101722eb;border-radius:4px;padding:1px 5px;font:700 .62rem/1.2 system-ui,sans-serif}
+.histoire-sceaux{display:flex;justify-content:center;align-items:center;gap:16px;padding:6px;background:#141e2c;border:1px solid #947b4e38;border-radius:9px}
+.histoire-sceau{width:43px;height:43px;border-radius:12px;background:#172232;border:1px solid #6f6b61;color:#777a7b;display:grid;place-items:center;position:relative}
+.histoire-sceau svg{width:21px;height:21px}
+.histoire-sceau:not(.obtenu)::after{content:"";width:6px;height:6px;position:absolute;bottom:5px;right:5px;border:1px solid #caba9166;border-radius:50%;background:#303943}
+.histoire-sceau.obtenu{border-color:var(--c);color:var(--c);box-shadow:0 0 15px color-mix(in srgb,var(--c) 32%,transparent);background:color-mix(in srgb,var(--c) 16%,#172232)}
+.histoire-carte-actions{display:flex;justify-content:space-between;gap:8px}
+.histoire-carte-actions .histoire-petit-bouton:first-child span{margin-left:5px;color:#f0d7a1}
+.histoire-monde.carte-grande{grid-template-columns:1fr}
+.histoire-monde.carte-grande .histoire-rencontre{display:none}
+.histoire-monde.carte-grande .histoire-carte-viewport{overflow:auto;touch-action:pan-x pan-y;scrollbar-color:#9c794c #172232}
+.histoire-monde.carte-grande .histoire-carte{min-width:650px}
+.histoire-monde.carte-grande .histoire-pion{--taille:88px}
+.histoire-monde.carte-grande .histoire-carte-actions,.histoire-monde.carte-grande .histoire-sceaux{max-width:650px;width:100%;justify-self:center}
+.carte-revelation{animation:carte-revelee .9s cubic-bezier(.15,.65,.25,1) both}
+@keyframes carte-revelee{from{clip-path:inset(48% 0 48% 0);filter:brightness(.5)}to{clip-path:inset(0 0 0 0);filter:none}}
+/* La scène donne un visage et une réplique à chaque rencontre. */
+.histoire-rencontre{border:1px solid color-mix(in srgb,var(--royaume,#e9c989) 58%,#514a39);border-radius:13px;overflow:hidden;background:#151e2f;min-width:0;box-shadow:0 6px 18px #0005}
+.histoire-rencontre-scene,.mission-scene{position:relative;isolation:isolate;display:grid;grid-template-columns:34% minmax(0,1fr);align-items:end;gap:7px;min-height:191px;padding:14px 12px 0;background:#192335}
+.histoire-rencontre-scene::before,.mission-scene::before{content:"";position:absolute;inset:0;z-index:-2;background:center/cover no-repeat;opacity:.55}
+.histoire-rencontre-scene::after,.mission-scene::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0a10215c,#121926e8 80%),linear-gradient(0deg,#151e2f,transparent 60%);pointer-events:none}
+.histoire-rencontre[data-decor="marees"] .histoire-rencontre-scene::before,.mission-scene[data-decor="marees"]::before{background-image:url(intro/marees.webp)}
+.histoire-rencontre[data-decor="ronces"] .histoire-rencontre-scene::before,.mission-scene[data-decor="ronces"]::before{background-image:url(intro/ronces.webp)}
+.histoire-rencontre[data-decor="astres"] .histoire-rencontre-scene::before,.mission-scene[data-decor="astres"]::before{background-image:url(intro/astres.webp)}
+.histoire-rencontre[data-decor="braises"] .histoire-rencontre-scene::before,.mission-scene[data-decor="braises"]::before{background-image:url(intro/braises.webp)}
+.histoire-rencontre[data-decor="taverne"] .histoire-rencontre-scene::before,.mission-scene[data-decor="taverne"]::before{background-image:url(decor/taverne.webp)}
+.histoire-rencontre-texte{min-width:0;padding:7px 0 13px;align-self:center}
+.histoire-npc,.mission-personnage{display:block;width:100%;height:clamp(125px,25vw,195px);object-fit:contain;object-position:center bottom;filter:drop-shadow(0 6px 5px #0009)}
+.histoire-entree{animation:histoire-entree .45s cubic-bezier(.15,.7,.25,1) both}
+@keyframes histoire-entree{from{opacity:0;translate:-18px 8px;scale:.92}to{opacity:1;translate:0 0;scale:1}}
+.histoire-chapitre{font:600 .68rem/1.2 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.065em;color:#e9c989}
+.histoire-rencontre h3{margin:4px 0 7px;font:600 clamp(1.45rem,4.7vw,1.9rem)/1.02 var(--titre);color:#f7e9c5}
+.histoire-interlocuteur{font:700 .77rem/1.25 system-ui,sans-serif;color:#e9c989;margin-bottom:4px}
+.histoire-parole{color:#eee4d2;font:400 1rem/1.25 var(--texte);overflow-wrap:anywhere}
+.histoire-rencontre-bas{padding:10px 12px 13px;display:grid;gap:10px}
+.histoire-etapes-titre{font:.72rem/1.2 system-ui,sans-serif;color:#b9c3cf}
+.histoire-etapes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.histoire-etape{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:53px;padding:3px;border:1px solid #77715e;border-radius:8px;background:#182435;color:#c6c6c6}
+.histoire-etape strong{font:700 1rem/1.1 system-ui,sans-serif}
+.histoire-etape small{font:.62rem/1.1 system-ui,sans-serif;letter-spacing:-.08em;color:#aaa9a1;white-space:nowrap}
+.histoire-etape.courante{border-color:#f2d794;background:#534329;color:#ffe4a3;box-shadow:0 0 10px #e9c98938}
+.histoire-etape.reussie small{color:#f2d794}
+.histoire-etape:disabled{opacity:.52}
+.histoire-defi-infos{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;color:#bcc7d7;font:.77rem/1.15 system-ui,sans-serif}
+.histoire-defi-infos span+span::before{content:"·";margin-right:8px;color:#e7c27f}
+.histoire-action.btn.fort{background:linear-gradient(180deg,#f5dca0,#d6ac5d);color:#282016;border-color:#ffdfa1;border-radius:9px;min-height:48px;box-shadow:0 2px 0 #896238;font-weight:700}
+.histoire-action.btn.fort:disabled{opacity:.43;box-shadow:none;background:#857c68}
+/* Prologue jouable : une petite scène, deux déductions, puis la carte se déplie. */
+.histoire-prologue{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100%;align-items:center;gap:0;background:#101621}
+.prologue-decor{height:100%;min-height:430px;position:relative;isolation:isolate;overflow:hidden;background:url(decor/taverne.webp) center/cover no-repeat}
+.prologue-decor::after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(0deg,#101621b5,transparent 70%),radial-gradient(ellipse at 50% 50%,transparent 34%,#080b13b2 100%)}
+.prologue-decor.prologue-magie{background:url(intro/astres.webp) center/cover no-repeat}
+.prologue-lueur{position:absolute;bottom:12%;left:10%;width:80%;height:17%;border-radius:50%;background:radial-gradient(ellipse,#ffe2a977,transparent 70%);filter:blur(8px);z-index:1}
+.prologue-etape{position:absolute;top:15px;left:15px;z-index:3;border:1px solid #e6c77e66;border-radius:6px;background:#101621e6;color:#e9c989;padding:6px 10px;font:600 .72rem/1.2 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.075em}
+.prologue-personnage{position:absolute;z-index:2;bottom:7%;left:50%;translate:-50% 0;width:min(78%,270px);height:82%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 9px 10px #000a)}
+.prologue-personnage.histoire-entree{animation:prologue-apparition .65s cubic-bezier(.18,.73,.25,1) both}
+@keyframes prologue-apparition{from{opacity:0;translate:-65% 12px;scale:.93}to{opacity:1;translate:-50% 0;scale:1}}
+.prologue-magie .prologue-personnage{filter:drop-shadow(0 0 16px #91bfff9e) drop-shadow(0 9px 10px #000a)}
+.prologue-poussiere{position:absolute;inset:0;z-index:1;pointer-events:none}
+.prologue-poussiere i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffdf91;box-shadow:0 0 8px 2px #ffc063;bottom:8%;left:15%;animation:poussiere 5s linear infinite}
+.prologue-poussiere i:nth-child(2){left:30%;animation-delay:-2s}.prologue-poussiere i:nth-child(3){left:48%;animation-delay:-1s}.prologue-poussiere i:nth-child(4){left:65%;animation-delay:-3.6s}.prologue-poussiere i:nth-child(5){left:78%;animation-delay:-1.8s}.prologue-poussiere i:nth-child(6){left:92%;animation-delay:-4s}
+@keyframes poussiere{from{translate:0 0;opacity:0}20%{opacity:1}to{translate:15px -230px;opacity:0}}
+.prologue-recit{display:grid;align-content:center;gap:10px;padding:22px;min-width:0}
+.prologue-recit h3{font:600 clamp(1.8rem,5.5vw,2.5rem)/1.06 var(--titre);color:#f9e3ac}
+.prologue-recit .histoire-parole{font-size:1.18rem;line-height:1.35}
+.prologue-cartes{display:flex;justify-content:center;gap:12px;--cw:clamp(66px,13vw,96px);padding:10px 0}
+.prologue-cartes .carte{padding:0;border:0;cursor:pointer;transition:translate .2s,box-shadow .2s}
+.prologue-cartes .carte:not(:disabled):hover{translate:0 -6px}
+.prologue-carte.bonne{box-shadow:0 0 0 2px #ffe6a1,0 0 20px #dfbe6c;translate:0 -5px}
+.prologue-carte.mauvaise{animation:histoire-secoue .35s}
+@keyframes histoire-secoue{25%{translate:-6px 0}75%{translate:6px 0}}
+.prologue-reponse{font-size:.95rem;line-height:1.25;padding:7px 9px;border-radius:6px;background:#252537}
+.prologue-reponse.juste{color:#96e7ac;background:#16332b}
+.prologue-reponse.fausse{color:#f8c3ad;background:#382329}
+.prologue-recit>.lien{font:.8rem/1.2 system-ui,sans-serif;text-align:center;min-height:44px}
+.histoire-fenetre{width:min(94vw,440px);max-height:90dvh;padding:14px;gap:12px;border:1px solid #bd975d;border-radius:15px;background:linear-gradient(145deg,#273248,#111925 66%);box-shadow:0 15px 50px #000b;text-align:left;color:#f8ecd0}
+.histoire-fenetre h2{color:#f5dc9e;font:600 2rem/1.03 var(--titre)}
+#mission-detail{max-width:94vw}
+.mission-scene{border-radius:10px;border:1px solid #b78f4b65;grid-template-columns:32% 1fr;min-height:170px;padding:8px;align-items:center}
+.mission-scene h2{margin:5px 0 8px}
+.mission-scene .histoire-parole{font-size:.98rem}
+.mission-personnage{height:155px}
+#mission-details{color:#c6d0dc;font:.85rem/1.3 system-ui,sans-serif}
+.mission-objectifs{padding-left:0;list-style:none;display:grid;gap:6px}
+.mission-objectifs li{padding:8px 10px;border:1px solid #a48d5952;border-radius:7px;font-size:.95rem;background:#121b2c}
+.mission-objectifs li::before{content:"☆";color:#e9c989;margin-right:8px}
+.histoire-evenement{text-align:center}
+.evenement-scene{position:relative;min-height:180px;display:grid;place-items:center;isolation:isolate;border-radius:11px;background:radial-gradient(ellipse at 50% 67%,#9f783b72,transparent 55%),#121b2c;overflow:hidden}
+.evenement-scene img{height:190px;width:160px;object-fit:contain;filter:drop-shadow(0 6px 6px #000a)}
+.evenement-sceau{position:absolute;top:12%;right:12%;border:2px solid #e9c989;width:64px;height:64px;border-radius:50%;background:#30271b;color:#f6dc95;display:grid;place-items:center;box-shadow:0 0 35px #ffd8759c;animation:sceau-revele .9s cubic-bezier(.2,.9,.4,1) both}
+.evenement-sceau svg{width:35px;height:35px}
+@keyframes sceau-revele{from{scale:.2;rotate:-90deg;opacity:0}to{scale:1;rotate:0deg;opacity:1}}
+.evenement-etoiles{font:700 1.65rem/1.1 system-ui,sans-serif;letter-spacing:.1em;color:#e9c989}
+#journal-message{color:#bfc7d6;font-size:.92rem}
+#journal-corps{display:grid;gap:8px}
+.journal-fragment{display:grid;grid-template-columns:50px 1fr;align-items:center;gap:8px;padding:8px;border:1px solid color-mix(in srgb,var(--c) 35%,#3b3d45);border-radius:8px;background:#172235}
+.journal-fragment img{width:50px;height:70px;object-fit:contain}
+.journal-fragment h3{font-size:1.25rem;color:var(--c);margin:0 0 4px}
+.journal-fragment p{font-size:.87rem;line-height:1.2}
+.journal-fragment.inconnu{opacity:.56}.journal-fragment.inconnu img{filter:grayscale(1)}
+.journal-fragment.nouveau{border-color:#ffda8b;box-shadow:0 0 11px #e9c9894f}
+@media(max-width:700px){
+  #histoire{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}
+  .histoire-entete{padding:max(9px,env(safe-area-inset-top)) 12px 9px;gap:8px}
+  .histoire-monde{display:grid;grid-template-columns:1fr;padding:10px 12px max(16px,env(safe-area-inset-bottom));gap:12px}
+  .histoire-carte-colonne{gap:7px}
+  .histoire-carte-entete h3{font-size:1.35rem;margin:0}
+  .histoire-carte-entete p{font-size:.68rem}
+  .histoire-pion{--taille:clamp(44px,14vw,62px)}
+  .histoire-sceaux{padding:5px;gap:12px}
+  .histoire-sceau{width:40px;height:40px}
+  .histoire-carte-actions .histoire-petit-bouton{min-height:36px}
+  .histoire-rencontre-scene{grid-template-columns:30% 1fr;min-height:160px;padding:7px 10px 0}
+  .histoire-rencontre-texte{padding:10px 0}
+  .histoire-npc{height:145px}
+  .histoire-rencontre h3{font-size:1.6rem}
+  .histoire-parole{font-size:1rem}
+  .histoire-rencontre-bas{gap:8px;padding:8px 10px 12px}
+  .histoire-prologue{grid-template-columns:1fr;align-content:start;min-height:0}
+  .prologue-decor{height:clamp(180px,34dvh,310px);min-height:0}
+  .prologue-personnage{height:85%;max-width:54%}
+  .prologue-recit{padding:17px 18px max(16px,env(safe-area-inset-bottom));gap:8px}
+  .prologue-recit .histoire-parole{font-size:1.1rem;line-height:1.25}
+  .prologue-cartes{--cw:clamp(65px,20vw,86px);gap:10px;padding:8px 0}
+}
+@media(max-width:360px){.histoire-monde{padding-inline:8px}.histoire-pion{--taille:45px}.histoire-rencontre-scene{grid-template-columns:26% 1fr}.histoire-npc{height:120px}.histoire-rencontre h3{font-size:1.45rem}}
+@media(prefers-reduced-motion:reduce){#histoire *,#histoire-evenement *,#mission-detail *{animation:none!important;transition:none!important}}
+/* Arlequin marche avec le joueur, au-delà des pions qui attendent sur place. */
+.histoire-voyageur img{width:clamp(31px,5.6vw,54px);height:clamp(38px,7vw,65px);object-fit:contain;border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 0 3px #ffd68f);animation:pion-respire .72s ease-in-out infinite alternate}
+.histoire-voyageur span{border:1px solid #e9c98975}
+/* Le décor de la table suit le royaume visité seulement en campagne. */
+#jeu[data-campagne]{--campagne-decor:url(decor/taverne.webp);background-image:linear-gradient(180deg,#0b1018e6 0%,#0b10188c 22%,#09101a98 75%,#080b13f0 100%),radial-gradient(ellipse at 50% 50%,#132030d2,#10162640 68%,#0d101c7a),var(--campagne-decor);background-size:100% 100%,100% 100%,cover;background-position:center}
+#jeu[data-campagne="marees"]{--campagne-decor:url(intro/marees.webp)}
+#jeu[data-campagne="ronces"]{--campagne-decor:url(intro/ronces.webp)}
+#jeu[data-campagne="astres"]{--campagne-decor:url(intro/astres.webp)}
+#jeu[data-campagne="braises"]{--campagne-decor:url(intro/braises.webp)}
+#jeu[data-campagne="astralis"]{--campagne-decor:url(intro/astres.webp);background-color:#24243e}
+#jeu[data-campagne="fous"]{--campagne-decor:url(decor/taverne.webp)}
+#jeu[data-campagne="astralis"]{background-image:linear-gradient(180deg,#0d1328e6 0%,#17173287 22%,#16152baf 75%,#080b13f0 100%),radial-gradient(ellipse at 50% 50%,#263055cd,#22244840 65%,#0d101c7a),var(--campagne-decor)}
