@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import unicodedata
 from contextlib import asynccontextmanager
@@ -9,7 +10,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from .rooms import Conn, Lobby, Room, Seat
@@ -18,6 +19,20 @@ from .rules import RuleError, round_count
 STATIC = Path(__file__).resolve().parent.parent / "static"
 PORTRAITS = STATIC / "portraits"
 IMAGE_TYPES = (".webp", ".jpg", ".jpeg", ".png")
+
+
+def asset_revision() -> str:
+    """Versionner l'interface et ses modules, y compris les imports relatifs."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in STATIC.rglob("*") if p.is_file()):
+        if path.is_relative_to(PORTRAITS):
+            continue  # Les portraits ont déjà leur propre URL versionnée.
+        digest.update(path.relative_to(STATIC).as_posix().encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:16]
+
+
+ASSET_PREFIX = f"/assets/{asset_revision()}"
 
 lobby = Lobby()
 
@@ -35,8 +50,15 @@ app = FastAPI(title="Augure", lifespan=lifespan, docs_url=None, redoc_url=None, 
 @app.middleware("http")
 async def headers(request, call_next):
     response = await call_next(request)
-    # Toujours revalider (ETag) : une mise en ligne est visible aussitôt.
-    response.headers.setdefault("Cache-Control", "no-cache")
+    # Ne pas conserver une ancienne page ou un ancien script non versionné.
+    # Les URL des modules actuels changent automatiquement à chaque modification.
+    content_type = response.headers.get("content-type", "")
+    if content_type.startswith("text/html") or (
+        request.url.path.startswith("/static/") and request.url.path.endswith((".js", ".css"))
+    ):
+        response.headers["Cache-Control"] = "no-store"
+    else:
+        response.headers.setdefault("Cache-Control", "no-cache")
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
@@ -68,9 +90,11 @@ async def portraits():
 @app.get("/")
 @app.get("/s/{code}")
 async def index(code: str = ""):
-    return FileResponse(STATIC / "index.html")
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    return HTMLResponse(html.replace('"/static/', f'"{ASSET_PREFIX}/'))
 
 
+app.mount(ASSET_PREFIX, StaticFiles(directory=STATIC), name="assets")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 

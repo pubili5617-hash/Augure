@@ -65,6 +65,28 @@ def test_pages(client):
         assert client.get(url).status_code == 200
 
 
+def test_interface_versionnee_et_sans_cache(client):
+    import re
+    from urllib.parse import urljoin
+
+    # L'accueil et les invitations ne doivent jamais réutiliser un ancien HTML.
+    for path in ("/", "/s/ABCD"):
+        page = client.get(path)
+        assert page.headers["cache-control"] == "no-store"
+        assert f'{main.ASSET_PREFIX}/style.css' in page.text
+        script = re.search(r'<script type="module" src="([^"]+)"', page.text)[1]
+        assert script == f"{main.ASSET_PREFIX}/js/app.js"
+        js = client.get(script)
+        assert js.status_code == 200 and "Annonce à l’aveugle" in js.text
+        # Tous les imports JS relatifs utilisent le même préfixe de version.
+        for module in re.findall(r"from '(\./[^']+)'", js.text):
+            assert client.get(urljoin(script, module)).status_code == 200
+        assert client.get(f"{main.ASSET_PREFIX}/style.css").status_code == 200
+        assert client.get(f"{main.ASSET_PREFIX}/fonts/grenze-gotisch-latin-600-normal.woff2").status_code == 200
+    assert client.get("/static/js/app.js").headers["cache-control"] == "no-store"
+    assert client.get("/static/style.css").headers["cache-control"] == "no-store"
+
+
 def test_portraits_du_paquet_complet(client):
     from app.rules import DECK
     import hashlib
