@@ -1,0 +1,166 @@
+"""Moteur de règles d'Augure : pur, synchrone, sans réseau.
+
+Une carte est une chaîne : lettre du peuple + valeur ("B13", "M1"),
+"O1".."O4" pour les Oracles, "F1".."F4" pour les Follets.
+"""
+from __future__ import annotations
+
+import random
+
+SUITS = "BMRA"  # Braises, Marées, Ronces, Astres
+MIN_PLAYERS, MAX_PLAYERS = 3, 6
+DECK = [f"{s}{v}" for s in SUITS for v in range(1, 14)] + [
+    f"{k}{i}" for k in "OF" for i in range(1, 5)
+]
+
+
+class RuleError(Exception):
+    """Coup refusé ; le message est affichable au joueur."""
+
+
+def is_suit(card: str) -> bool:
+    return card[0] in SUITS
+
+
+def value(card: str) -> int:
+    return int(card[1:])
+
+
+def led_suit(cards: list[str]) -> str | None:
+    """Couleur demandée par les cartes déjà posées, ou None si le jeu est libre."""
+    if not cards or cards[0][0] == "O":
+        return None
+    return next((c[0] for c in cards if is_suit(c)), None)
+
+
+def legal_cards(hand: list[str], cards: list[str]) -> list[str]:
+    led = led_suit(cards)
+    if led is None or not any(c[0] == led for c in hand):
+        return list(hand)
+    return [c for c in hand if c[0] == led or not is_suit(c)]
+
+
+def winning_index(cards: list[str], trump: str | None) -> int:
+    """Position, dans l'ordre de jeu, de la carte qui remporte le pli."""
+    for i, c in enumerate(cards):
+        if c[0] == "O":
+            return i
+    for suit in (trump, led_suit(cards)):
+        matching = [i for i, c in enumerate(cards) if suit and c[0] == suit]
+        if matching:
+            return max(matching, key=lambda i: value(cards[i]))
+    return 0  # que des Follets
+
+
+def score(bid: int, won: int) -> int:
+    return 20 + 10 * won if bid == won else -10 * abs(bid - won)
+
+
+def sort_hand(hand: list[str]) -> list[str]:
+    return sorted(hand, key=lambda c: ("OBMRAF".index(c[0]), -value(c)))
+
+
+class Game:
+    """Phases : choose_trump → bid → play ⇄ trick_end → round_end → … → game_end."""
+
+    def __init__(self, n: int, rng: random.Random | None = None, dealer: int | None = None):
+        if not MIN_PLAYERS <= n <= MAX_PLAYERS:
+            raise RuleError("Il faut de 3 à 6 joueurs.")
+        self.n = n
+        self.rng = rng or random.Random()
+        self.rounds = len(DECK) // n
+        self.scores = [0] * n
+        self.history: list[dict] = []
+        self.dealer = self.rng.randrange(n) if dealer is None else dealer
+        self._deal(1)
+
+    # -- déroulement ---------------------------------------------------------
+    def _deal(self, number: int) -> None:
+        self.round = number
+        deck = DECK[:]
+        self.rng.shuffle(deck)
+        self.hands = [sort_hand(deck[i * number:(i + 1) * number]) for i in range(self.n)]
+        rest = deck[self.n * number:]
+        self.trump_card = rest[0] if rest and number < self.rounds else None
+        self.trump: str | None = None
+        self.bids: list[int | None] = [None] * self.n
+        self.won = [0] * self.n
+        self.trick: list[tuple[int, str]] = []
+        self.winner: int | None = None
+        self.turn: int | None = self.left(self.dealer)
+        self.phase = "bid"
+        if self.trump_card and self.trump_card[0] == "O":
+            self.phase, self.turn = "choose_trump", self.dealer
+        elif self.trump_card and is_suit(self.trump_card):
+            self.trump = self.trump_card[0]
+
+    def left(self, p: int) -> int:
+        return (p + 1) % self.n
+
+    def _expect(self, p: int, phase: str) -> None:
+        if self.phase != phase:
+            raise RuleError("Ce n'est pas le moment.")
+        if self.turn != p:
+            raise RuleError("Ce n'est pas votre tour.")
+
+    def choose_trump(self, p: int, suit: str) -> None:
+        self._expect(p, "choose_trump")
+        if not isinstance(suit, str) or len(suit) != 1 or suit not in SUITS:
+            raise RuleError("Atout inconnu.")
+        self.trump = suit
+        self.phase, self.turn = "bid", self.left(self.dealer)
+
+    def bid(self, p: int, count: int) -> None:
+        self._expect(p, "bid")
+        if type(count) is not int or not 0 <= count <= self.round:
+            raise RuleError("Annonce impossible.")
+        self.bids[p] = count
+        self.turn = self.left(p)
+        if p == self.dealer:
+            self.phase = "play"
+
+    def table(self) -> list[str]:
+        return [c for _, c in self.trick]
+
+    def legal(self, p: int) -> list[str]:
+        if self.phase != "play" or self.turn != p:
+            return []
+        return legal_cards(self.hands[p], self.table())
+
+    def play(self, p: int, card: str) -> None:
+        self._expect(p, "play")
+        if card not in self.hands[p]:
+            raise RuleError("Vous n'avez pas cette carte.")
+        if card not in self.legal(p):
+            raise RuleError("Il faut suivre la couleur demandée.")
+        self.hands[p].remove(card)
+        self.trick.append((p, card))
+        if len(self.trick) < self.n:
+            self.turn = self.left(p)
+            return
+        self.winner = self.trick[winning_index(self.table(), self.trump)][0]
+        self.won[self.winner] += 1
+        self.phase, self.turn = "trick_end", None
+
+    def advance(self) -> None:
+        """Passe la fin de pli ou la fin de manche."""
+        if self.phase == "trick_end":
+            leader, self.winner, self.trick = self.winner, None, []
+            if self.hands[0]:
+                self.phase, self.turn = "play", leader
+            else:
+                self._score_round()
+        elif self.phase == "round_end":
+            self.dealer = self.left(self.dealer)
+            self._deal(self.round + 1)
+        else:
+            raise RuleError("Rien à passer.")
+
+    def _score_round(self) -> None:
+        deltas = [score(b, w) for b, w in zip(self.bids, self.won)]
+        self.scores = [s + d for s, d in zip(self.scores, deltas)]
+        self.history.append({
+            "round": self.round, "bids": self.bids[:], "won": self.won[:],
+            "deltas": deltas, "totals": self.scores[:],
+        })
+        self.phase = "game_end" if self.round == self.rounds else "round_end"

@@ -1,8 +1,14 @@
+# Plan Render : https://render.com/docs/blueprint-spec
 services:
   - type: web
     name: augure
     runtime: python
     plan: free
+    region: frankfurt
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /health
+    # Un seul processus : les salons vivent en mémoire.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers
+    healthCheckPath: /api/sante
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5

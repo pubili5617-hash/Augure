@@ -1,0 +1,175 @@
+import random
+
+import pytest
+
+from app import bots
+from app.rules import (DECK, Game, RuleError, SUITS, is_suit, legal_cards,
+                       score, value, winning_index)
+
+
+def test_paquet():
+    assert len(DECK) == len(set(DECK)) == 60
+    assert sum(map(is_suit, DECK)) == 52
+
+
+@pytest.mark.parametrize("cards,trump,expected", [
+    (["B5", "O1", "O2"], "B", 1),          # premier Oracle
+    (["B13", "M1", "B2"], "M", 1),         # atout
+    (["B3", "M1", "M9"], "M", 2),          # plus fort atout
+    (["B3", "M13", "B9"], None, 2),        # couleur demandée
+    (["B3", "M13", "A13"], "R", 0),        # défausses sans effet
+    (["F1", "F2", "F3"], "R", 0),          # que des Follets : le premier
+    (["F1", "B2", "M13"], None, 1),        # le Follet n'impose rien
+    (["F1", "F2", "R1"], "B", 2),
+])
+def test_gagnant_du_pli(cards, trump, expected):
+    assert winning_index(cards, trump) == expected
+
+
+@pytest.mark.parametrize("table,expected", [
+    ([], ["B5", "M3", "O1", "F1"]),
+    (["B9"], ["B5", "O1", "F1"]),               # suivre, spéciales toujours jouables
+    (["A9"], ["B5", "M3", "O1", "F1"]),         # ne peut pas suivre
+    (["F2", "M9"], ["M3", "O1", "F1"]),         # Follet ouvre
+    (["F2"], ["B5", "M3", "O1", "F1"]),
+    (["O2", "B9"], ["B5", "M3", "O1", "F1"]),   # Oracle ouvre : libre
+    (["F2", "O2", "M9"], ["M3", "O1", "F1"]),   # Follet ouvre : 1re couleur
+])
+def test_cartes_jouables(table, expected):
+    assert legal_cards(["B5", "M3", "O1", "F1"], table) == expected
+
+
+def test_scores():
+    assert (score(0, 0), score(3, 3), score(3, 1), score(0, 2)) == (20, 50, -20, -20)
+
+
+def game_with(trump_kind, dealer=1):
+    for seed in range(5000):
+        g = Game(4, random.Random(seed), dealer)
+        if (g.trump_card[0] in SUITS) if trump_kind == "suit" else g.trump_card[0] == trump_kind:
+            return g
+
+
+def test_atout_retourne():
+    g = game_with("suit")
+    assert g.trump == g.trump_card[0] and (g.phase, g.turn) == ("bid", 2)
+    g = game_with("F")
+    assert g.trump is None and g.phase == "bid"
+    g = game_with("O")
+    assert (g.phase, g.turn, g.trump) == ("choose_trump", 1, None)
+    with pytest.raises(RuleError):
+        g.choose_trump(2, "M")
+    with pytest.raises(RuleError):
+        g.choose_trump(1, "")
+    g.choose_trump(1, "M")
+    assert (g.phase, g.turn, g.trump) == ("bid", 2, "M")
+
+
+def test_ordre_et_refus():
+    g = game_with("suit")
+    with pytest.raises(RuleError):
+        g.bid(1, 0)
+    for bad in (-1, 2, True, "1", None):
+        with pytest.raises(RuleError):
+            g.bid(2, bad)
+    for p in (2, 3, 0, 1):
+        g.bid(p, 0)
+    assert (g.phase, g.turn) == ("play", 2)
+    with pytest.raises(RuleError):
+        g.play(2, g.hands[3][0])
+
+
+def reference_winner(cards, trump):
+    """Seconde écriture, indépendante, de la règle du pli."""
+    best, lead = 0, None
+    for i, c in enumerate(cards):
+        if c[0] == "O":
+            return i
+        if c[0] == "F":
+            continue
+        if lead is None:
+            lead, best = c[0], i
+            continue
+        b = cards[best]
+        if (c[0] == b[0] and value(c) > value(b)) or (c[0] == trump != b[0]):
+            best = i
+    return best
+
+
+@pytest.mark.parametrize("n", [3, 4, 5, 6])
+def test_parties_simulees(n):
+    """150 parties complètes par effectif, chaque invariant vérifié à chaque pli."""
+    seen, hits, total = set(), 0, 0
+    for seed in range(150):
+        rng = random.Random(seed)
+        g = Game(n, rng)
+        assert g.rounds == 60 // n
+        totals, dealer = [0] * n, g.dealer
+        for number in range(1, g.rounds + 1):
+            assert g.round == number and g.dealer == dealer
+            assert all(len(h) == number for h in g.hands)
+            dealt = [c for h in g.hands for c in h]
+            assert len(set(dealt)) == n * number and g.trump_card not in dealt
+            if number == g.rounds:
+                assert g.trump_card is None and g.trump is None
+            if g.phase == "choose_trump":
+                seen.add("oracle")
+                assert g.turn == dealer
+                bots.act(g, dealer, rng)
+            elif g.trump_card and g.trump_card[0] == "F":
+                seen.add("follet")
+                assert g.trump is None
+            for k in range(1, n + 1):
+                assert g.phase == "bid" and g.turn == (dealer + k) % n
+                bots.act(g, g.turn, rng)
+            leader, played = (dealer + 1) % n, []
+            for _ in range(number):
+                for k in range(n):
+                    p = (leader + k) % n
+                    assert g.turn == p and set(g.legal(p)) <= set(g.hands[p])
+                    bots.act(g, p, rng)
+                assert g.phase == "trick_end"
+                cards = g.table()
+                played += cards
+                assert g.winner == (leader + reference_winner(cards, g.trump)) % n
+                leader = g.winner
+                g.advance()
+            assert sorted(played) == sorted(dealt)
+            h = g.history[-1]
+            assert sum(h["won"]) == number
+            for p in range(n):
+                ok = h["bids"][p] == h["won"][p]
+                hits += ok
+                total += 1
+                totals[p] += 20 + 10 * h["won"][p] if ok else -10 * abs(h["bids"][p] - h["won"][p])
+            assert g.scores == totals
+            if number < g.rounds:
+                assert g.phase == "round_end"
+                g.advance()
+            dealer = (dealer + 1) % n
+        assert g.phase == "game_end"
+        with pytest.raises(RuleError):
+            g.advance()
+    assert seen == {"oracle", "follet"}
+    print(f"{n} joueurs : annonces réussies {hits / total:.0%}")
+    assert hits / total > 0.35
+
+
+def test_bot_meilleur_que_le_hasard():
+    wins = 0
+    for seed in range(200):
+        rng = random.Random(seed)
+        g = Game(4, rng)
+        while g.phase != "game_end":
+            if g.phase in ("trick_end", "round_end"):
+                g.advance()
+            elif g.turn == 0:
+                bots.act(g, 0, rng)
+            elif g.phase == "choose_trump":
+                g.choose_trump(g.turn, rng.choice(SUITS))
+            elif g.phase == "bid":
+                g.bid(g.turn, rng.randint(0, max(1, g.round // 3)))
+            else:
+                g.play(g.turn, rng.choice(g.legal(g.turn)))
+        wins += g.scores[0] == max(g.scores)
+    assert wins > 160

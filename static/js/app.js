@@ -1,0 +1,530 @@
+import { COULEURS, PEUPLES, carte, chargerPortraits, dos, estCouleur, icone, nomCarte, portrait, portraitSiege } from './cartes.js';
+import { alerte, arrive, banniere, calme, eclat, pause, vole } from './effets.js';
+import { demarrer, envoyer, reprendre, siege } from './reseau.js';
+import { basculer, estMuet, reveiller, son } from './sons.js';
+
+const $ = id => document.getElementById(id);
+const el = (balise, classe, texte) => {
+  const e = document.createElement(balise);
+  if (classe) e.className = classe;
+  if (texte != null) e.textContent = texte;
+  return e;
+};
+const signe = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+const nombre = n => (n < 0 ? '−' : '') + Math.abs(n);
+
+let etat = null;       // dernier état reçu
+let distribue = false; // animation de distribution en cours
+let choisie = null;    // carte levée dans la main
+let reprise = true;    // le prochain état est une reprise : pas d'animation
+let invite = (location.pathname.match(/^\/s\/([a-z]{4})$/i) || [])[1]?.toUpperCase() || null;
+
+// ---------------------------------------------------------------- écrans
+function ecran(nom) {
+  for (const id of ['accueil', 'salon', 'jeu']) $(id).hidden = id !== nom;
+  if (nom !== 'jeu') { $('vol').replaceChildren(); $('bilan').close(); }
+}
+
+function accueil() {
+  etat = null;
+  distribue = false;
+  ecran('accueil');
+  $('choix').hidden = !!invite;
+  $('btn-rejoindre-invite').hidden = $('invitation').hidden = !invite;
+  $('invitation').textContent = invite ? `On vous attend au salon ${invite}.` : '';
+}
+
+let soloBots = Math.min(5, Math.max(2, +localStorage.getItem('augure.bots') || 3));
+function compteurSolo() {
+  $('solo-bots').textContent = `${soloBots} bots`;
+  const [moins, plus] = $('compteur-solo').querySelectorAll('button');
+  moins.disabled = soloBots <= 2; plus.disabled = soloBots >= 5;
+}
+$('compteur-solo').onclick = e => {
+  const pas = +e.target.dataset?.pas;
+  if (!pas) return;
+  soloBots = Math.min(5, Math.max(2, soloBots + pas));
+  localStorage.setItem('augure.bots', soloBots);
+  compteurSolo();
+};
+const nom = () => {
+  const n = $('nom').value.trim();
+  localStorage.setItem('augure.nom', n);
+  return n;
+};
+function entrer(m) {
+  siege.oublier();
+  reprise = false;
+  if (!envoyer({ ...m, name: nom() }, true)) alerte('Connexion au serveur…');
+}
+$('btn-solo').onclick = () => entrer({ t: 'solo', bots: soloBots });
+$('btn-creer').onclick = () => entrer({ t: 'create' });
+$('btn-rejoindre-invite').onclick = () => entrer({ t: 'join', code: invite });
+$('form-accueil').onsubmit = e => {
+  e.preventDefault();
+  if (invite) return entrer({ t: 'join', code: invite });
+  const code = $('code').value.trim();
+  if (document.activeElement === $('nom') && !code) return $('nom').blur();
+  if (code.length !== 4) { alerte('Le code compte 4 lettres.'); return $('code').focus(); }
+  entrer({ t: 'join', code });
+};
+
+// ---------------------------------------------------------------- salon
+function salon(s) {
+  ecran('salon');
+  const hote = s.you === s.host, total = s.players.length + s.bots;
+  $('salon-code').textContent = s.code;
+  $('salon-sieges').replaceChildren(...s.players.map((p, i) => {
+    const li = el('li', p.on ? '' : 'absent');
+    li.append(el('span', '', p.name), el('small', '', !p.on ? 'déconnecté' : i === s.host ? (i === s.you ? 'vous, hôte' : 'hôte') : i === s.you ? 'vous' : ''));
+    return li;
+  }), ...Array.from({ length: s.bots }, () => {
+    const li = el('li');
+    li.append(el('span', '', 'Bot'), el('small', '', 'pour compléter'));
+    return li;
+  }));
+  $('salon-bots').hidden = $('btn-lancer').hidden = !hote;
+  $('salon-nb-bots').textContent = s.bots;
+  const [moins, plus] = $('compteur-salon').querySelectorAll('button');
+  moins.disabled = s.bots <= 0; plus.disabled = total >= 6;
+  $('btn-lancer').disabled = total < 3;
+  $('salon-note').textContent = !hote ? "L'hôte lancera la partie." : total < 3 ? 'Il faut au moins 3 joueurs, bots compris.' : `${total} joueurs, ${60 / total} manches.`;
+}
+$('compteur-salon').onclick = e => {
+  const pas = +e.target.dataset?.pas;
+  if (pas && etat) envoyer({ t: 'bots', count: etat.bots + pas });
+};
+$('btn-lancer').onclick = () => envoyer({ t: 'start' });
+$('btn-partager').onclick = async () => {
+  const url = `${location.origin}/s/${etat.code}`;
+  if (navigator.share) {
+    try { return await navigator.share({ title: 'Augure', text: `Rejoins ma table d'Augure, code ${etat.code}`, url }); }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); alerte('Lien copié.'); } catch { prompt("Lien d'invitation", url); }
+};
+
+// ---------------------------------------------------------------- partie
+const zone = p => (document.querySelector(`[data-p="${p}"] .medaillon`) || $('table')).getBoundingClientRect();
+
+function joueur(s, i) {
+  const g = s.game, p = s.players[i], bid = g.bids[i], won = g.won[i];
+  const d = el('div', 'joueur');
+  d.dataset.p = i;
+  d.classList.toggle('actif', g.turn === i);
+  d.classList.toggle('gagne', g.phase === 'trick_end' && g.winner === i);
+  d.classList.toggle('donneur', g.dealer === i);
+  d.classList.toggle('absent', !p.on);
+  const m = el('div', 'medaillon');
+  if (portraitSiege(i)) m.append(Object.assign(new Image(), { src: portraitSiege(i), alt: '' }));
+  const plis = el('div', 'plis', bid == null ? '–' : `${won} / ${bid}`);
+  plis.setAttribute('aria-label', bid == null ? "pas encore d'annonce" : `${won} plis gagnés sur ${bid} annoncés`);
+  if (bid != null) plis.classList.add(won === bid ? 'juste' : won > bid ? 'trop' : 'reste');
+  const nomEl = el('div', 'nom', i === s.you ? 'Vous' : p.name), pts = el('div', 'pts', `${nombre(g.scores[i])} pts`);
+  if (i === s.you) {
+    const t = el('div');
+    t.append(plis, pts);
+    d.append(m, t);
+  } else d.append(m, nomEl, plis, pts);
+  return d;
+}
+
+const demandee = trick => !trick.length || trick[0][1][0] === 'O' ? null : trick.find(([, c]) => estCouleur(c))?.[1][0] || null;
+
+function consigne(s) {
+  const g = s.game, moi = g.turn === s.you, qui = s.players[g.turn]?.name;
+  if (g.phase === 'trick_end') return [g.winner === s.you ? 'Vous remportez le pli' : `${s.players[g.winner].name} remporte le pli`, g.winner === s.you];
+  if (g.phase === 'choose_trump') return moi ? ["Choisissez l'atout", true] : [`${qui} choisit l'atout…`];
+  if (g.phase === 'bid') return moi ? ['À vous d\'annoncer', true] : [`${qui} annonce…`];
+  if (g.phase !== 'play') return [''];
+  if (!moi) return [s.players[g.turn].on ? `${qui} joue…` : `${qui} est déconnecté…`];
+  if (choisie && g.legal.includes(choisie)) return ['Touchez encore pour jouer', true];
+  const d = demandee(g.trick);
+  return [d && g.legal.length < g.hand.length ? `Suivez les ${PEUPLES[d].nom}` : 'À vous de jouer', true];
+}
+
+function dessinerAtout(g) {
+  const z = $('atout');
+  z.replaceChildren();
+  if (g.trumpCard) z.append(carte(g.trumpCard));
+  const t = el('div', 'txt', 'Atout'), b = el('b', g.trump ? `c-${g.trump}` : '');
+  if (g.trump) { b.innerHTML = icone(g.trump); b.append(PEUPLES[g.trump].nom); b.style.color = 'var(--c)'; }
+  else b.textContent = g.phase === 'choose_trump' ? 'à choisir' : 'aucun';
+  t.append(b);
+  z.append(t);
+}
+
+function dessinerCentre(s, avant) {
+  const g = s.game, z = $('centre'), moi = g.turn === s.you;
+  if (moi && g.phase === 'bid') {
+    if (z.firstChild?.dataset.r === `b${g.round}`) return;
+    const p = el('div', 'panneau'), faits = g.bids.filter(b => b != null), n = el('div', `nombres${g.round > 11 ? ' serre' : ''}`);
+    p.dataset.r = `b${g.round}`;
+    p.append(el('h2', '', 'Combien de plis ?'),
+      el('p', '', faits.length ? `Déjà annoncés : ${faits.reduce((a, b) => a + b, 0)} pour ${g.round} à prendre` : 'Vous annoncez en premier'), n);
+    for (let i = 0; i <= g.round; i++) {
+      const b = el('button', '', i);
+      b.onclick = () => { son('touche'); envoyer({ t: 'bid', v: i }) || alerte('Reconnexion en cours…'); };
+      n.append(b);
+    }
+    return z.replaceChildren(p);
+  }
+  if (moi && g.phase === 'choose_trump') {
+    const p = el('div', 'panneau'), n = el('div', 'peuples');
+    p.append(el('h2', '', "L'Oracle vous laisse le choix"), el('p', '', "Quel peuple sera l'atout ?"), n);
+    for (const c of COULEURS) {
+      const b = el('button', `c-${c}`);
+      b.append(Object.assign(new Image(), { src: portrait(PEUPLES[c].fichier), alt: '' }), PEUPLES[c].nom);
+      b.onclick = () => envoyer({ t: 'trump', v: c }) || alerte('Reconnexion en cours…');
+      n.append(b);
+    }
+    return z.replaceChildren(p);
+  }
+  if (!['play', 'trick_end'].includes(g.phase)) return z.replaceChildren();
+
+  // Pli en cours : on garde les cartes déjà posées, on ajoute les nouvelles.
+  let pli = z.querySelector('.pli');
+  if (!pli) { pli = el('div', 'pli'); z.replaceChildren(pli); }
+  const n = s.players.length;
+  pli.style.setProperty('--n', n > 4 ? 3 : n);
+  pli.classList.toggle('double', n > 4);
+  const posees = [...pli.querySelectorAll('figure:not(.vide)')];
+  const memes = posees.every((f, i) => g.trick[i]?.[1] === f.dataset.c);
+  if (!memes) {
+    if (!g.trick.length && avant?.game?.winner != null) ramasser(posees, avant.game.winner);
+    pli.replaceChildren();
+  }
+  const deja = memes ? posees.length : 0;
+  pli.querySelectorAll('.vide').forEach(v => v.remove());
+  const neuves = g.trick.slice(deja).map(([p, c]) => {
+    const f = el('figure');
+    f.dataset.c = c;
+    const k = carte(c);
+    k.setAttribute('role', 'img');
+    k.setAttribute('aria-label', nomCarte(c));
+    f.append(k, el('figcaption', '', p === s.you ? 'Vous' : s.players[p].name));
+    return [f, k, p, c];
+  });
+  pli.append(...neuves.map(x => x[0]));
+  for (let i = g.trick.length; i < n; i++) {
+    const v = el('figure', 'vide');
+    v.append(el('div', 'place'), el('figcaption', '', '\u00a0'));
+    pli.append(v);
+  }
+  if (avant?.game) for (const [, k, p, c] of neuves) {
+    arrive(k, p === s.you ? rectJouee : zone(p), { retourne: p !== s.you });
+    son('carte');
+    if (c[0] === 'O') setTimeout(() => {
+      const r = k.getBoundingClientRect();
+      if (r.width) eclat(r.left + r.width / 2, r.top + r.height / 2);
+      son('oracle');
+    }, 330);
+    if (c[0] === 'F') setTimeout(() => son('follet'), 250);
+  }
+  const figs = pli.querySelectorAll('figure');
+  const gagnant = g.phase === 'trick_end' ? g.trick.findIndex(([p]) => p === g.winner) : -1;
+  if (gagnant >= 0) setTimeout(() => figs[gagnant].classList.add('gagnante'), avant ? 550 : 0);
+}
+
+function ramasser(figures, gagnant) {
+  const vers = zone(gagnant);
+  figures.forEach((f, i) => {
+    const k = f.querySelector('.carte'), r = k.getBoundingClientRect();
+    k.style.setProperty('--cw', `${r.width}px`);
+    vole(k, r, vers, { duree: 420, delai: i * 35, echelle: .3 });
+  });
+}
+
+// ---------------------------------------------------------------- main du joueur
+let rectJouee = null;
+
+function dessinerMain(s) {
+  const g = s.game, z = $('main'), n = g.hand.length;
+  if (choisie && !g.hand.includes(choisie)) choisie = null;
+  const large = z.clientWidth, paysage = innerHeight < 480 && innerWidth > innerHeight;
+  const rangs = !paysage && n > (large > 600 ? 13 : 8) ? 2 : 1;
+  const cw = Math.round(Math.min(rangs === 2 ? 66 : 78, Math.max(44, innerHeight * (paysage ? .13 : rangs === 2 ? .085 : .1))) * (innerHeight > 800 && large > 600 ? 1.25 : 1));
+  const ch = cw * 1.5, parRang = Math.ceil(n / rangs), decal = ch * .56;
+  z.style.setProperty('--cw', `${cw}px`);
+  z.style.setProperty('--leve', `${cw * .1}px`);
+  z.style.height = `${Math.round(ch + (rangs - 1) * decal)}px`;
+  const vues = new Map([...z.children].map(k => [k.dataset.c, k]));
+  const monTour = g.phase === 'play' && g.turn === s.you;
+  g.hand.forEach((c, i) => {
+    let k = vues.get(c);
+    vues.delete(c);
+    if (!k) {
+      k = carte(c, 'button');
+      k.type = 'button';
+      k.onclick = () => toucher(c);
+      z.append(k);
+    }
+    const r = Math.floor(i / parRang), nb = r < rangs - 1 ? parRang : n - parRang * (rangs - 1), j = i - r * parRang;
+    const pas = nb > 1 ? Math.min(cw + 6, (large - cw) / (nb - 1)) : 0;
+    k.style.setProperty('--x', `${(large - cw - pas * (nb - 1)) / 2 + j * pas}px`);
+    k.style.setProperty('--y', `${r * decal}px`);
+    k.style.zIndex = i + 1;
+    k.classList.toggle('interdite', monTour && !g.legal.includes(c));
+    k.classList.toggle('choisie', c === choisie);
+    k.setAttribute('aria-label', nomCarte(c));
+    k.setAttribute('aria-pressed', c === choisie);
+  });
+  vues.forEach(k => { rectJouee = k.getBoundingClientRect(); k.remove(); });
+}
+
+function toucher(c) {
+  const g = etat?.game;
+  if (!g || distribue) return;
+  const monTour = g.phase === 'play' && g.turn === etat.you;
+  if (monTour && !g.legal.includes(c)) {
+    const k = $('main').querySelector(`[data-c="${c}"]`);
+    k.classList.remove('non'); void k.offsetWidth; k.classList.add('non');
+    choisie = null;
+    alerte(`Il faut suivre les ${PEUPLES[demandee(g.trick)].nom}.`);
+  } else if (choisie === c) {
+    if (monTour) { if (!envoyer({ t: 'play', v: c })) alerte('Reconnexion en cours…'); return; }
+    choisie = null;
+  } else { choisie = c; son('touche'); }
+  dessinerMain(etat);
+  dessinerMoi(etat);
+}
+document.addEventListener('click', e => {
+  if (choisie && etat?.game && !e.target.closest('#main')) { choisie = null; dessinerMain(etat); dessinerMoi(etat); }
+});
+
+function dessinerMoi(s) {
+  const [texte, vif] = consigne(s);
+  $('moi').replaceChildren(joueur(s, s.you), el('p', `invite${vif ? ' vif' : ''}`, texte));
+}
+
+function dessiner(s, avant) {
+  const g = s.game, n = s.players.length;
+  $('manche').textContent = `Manche ${g.round} sur ${g.rounds}`;
+  $('rivaux').replaceChildren(...Array.from({ length: n - 1 }, (_, k) => joueur(s, (s.you + 1 + k) % n)));
+  dessinerMain(s);
+  dessinerMoi(s);
+  dessinerAtout(g);
+  dessinerCentre(s, avant);
+}
+
+// ---------------------------------------------------------------- distribution
+async function distribuer(s) {
+  const g = s.game, n = s.players.length;
+  distribue = true;
+  choisie = null;
+  dessiner({ ...s, game: { ...g, phase: 'donne', turn: null, trumpCard: null, trump: null } }, null);
+  $('atout').replaceChildren();
+  const cartes = [...$('main').children];
+  if (!calme) {
+    cartes.forEach(k => { k.style.visibility = 'hidden'; });
+    const r = $('table').getBoundingClientRect();
+    const paquet = { left: r.left + r.width / 2, top: r.top + r.height / 2, width: 0, height: 0 };
+    const tours = Math.min(5, g.round), pas = Math.min(70, 1000 / (tours * n));
+    for (let t = 0, i = 0; t < tours; t++) for (let k = 1; k <= n; k++, i++) {
+      const p = (g.dealer + k) % n, d = dos();
+      d.style.setProperty('--cw', '52px');
+      vole(d, paquet, p === s.you ? $('main').getBoundingClientRect() : zone(p), { delai: i * pas, duree: 330, echelle: p === s.you ? 1.1 : .5 });
+      if (i % 2 === 0) setTimeout(() => son('donne'), i * pas);
+    }
+    await pause(tours * n * pas + 180);
+    cartes.forEach((k, i) => {
+      k.style.visibility = '';
+      k.querySelector('.corps').animate([{ transform: 'rotateY(180deg)' }, { transform: 'none' }], { duration: 380, delay: i * 18, easing: 'ease-out', fill: 'backwards' });
+    });
+    son('retourne');
+    await pause(350);
+  }
+  // Retournement de l'atout, en grand, puis envol vers son emplacement.
+  if (etat?.game?.round === g.round && !$('jeu').hidden) {
+    if (g.trumpCard) {
+      const c = g.trumpCard, r = $('table').getBoundingClientRect(), scene = el('div', 'scene'), k = carte(c);
+      k.style.setProperty('--cw', '118px');
+      k.style.left = `${r.left + r.width / 2 - 59}px`;
+      k.style.top = `${r.top + r.height / 2 - 100}px`;
+      scene.append(k);
+      $('vol').append(scene);
+      if (!calme) {
+        k.querySelector('.corps').animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: .15 }, { transform: 'none' }], { duration: 650, easing: 'ease-in-out' });
+        k.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: .5 }, { transform: 'none' }], { duration: 650 });
+      }
+      son('retourne');
+      if (c[0] === 'O') setTimeout(() => { eclat(r.left + r.width / 2, r.top + r.height / 2); son('oracle'); }, calme ? 0 : 480);
+      await pause(calme ? 700 : 1150);
+      dessinerAtout(g);
+      const cible = $('atout').querySelector('.carte');
+      const de = k.getBoundingClientRect();
+      scene.remove();
+      if (cible) arrive(cible, de, { duree: 380 });
+    } else {
+      banniere('Dernière manche', 'Toutes les cartes sont données, sans atout');
+      await pause(1100);
+    }
+  }
+  distribue = false;
+  if (etat?.game) { dessiner(etat, null); signaler(etat, null); bilan(etat, null); }
+}
+
+// ---------------------------------------------------------------- scores
+function classement(s) {
+  return s.players.map((p, i) => ({ i, nom: p.name, pts: s.game.scores[i] })).sort((a, b) => b.pts - a.pts)
+    .map((x, _, l) => ({ ...x, rang: l.findIndex(y => y.pts === x.pts) + 1 }));
+}
+function ligne(cellules, balise = 'td') {
+  const tr = el('tr');
+  for (const [texte, classe] of cellules) tr.append(el(balise, classe, texte));
+  return tr;
+}
+function bilan(s, avant) {
+  const g = s.game, d = $('bilan'), fini = g.phase === 'game_end';
+  if (!fini && g.phase !== 'round_end') { if (d.open) d.close(); return; }
+  const h = g.history.at(-1), rangs = classement(s);
+  if (fini) {
+    const premiers = rangs.filter(r => r.rang === 1);
+    $('bilan-titre').textContent = premiers.length > 1 ? 'Égalité au sommet' : premiers[0].i === s.you ? 'Vous gagnez la partie' : `${premiers[0].nom} gagne la partie`;
+  } else $('bilan-titre').textContent = h.deltas[s.you] > 0 ? 'Parole tenue' : 'Parole rompue';
+  const t = el('table');
+  t.append(ligne([['Joueur'], ['Plis'], ['Manche'], ['Total']], 'th'));
+  for (const r of rangs) {
+    const x = h.deltas[r.i];
+    const tr = ligne([[`${fini ? `${r.rang}. ` : ''}${r.i === s.you ? 'Vous' : r.nom}`], [`${h.won[r.i]} / ${h.bids[r.i]}`], [signe(x), x > 0 ? 'plus' : 'moins'], [nombre(r.pts), 'total']]);
+    if (r.i === s.you) tr.className = 'toi';
+    t.append(tr);
+  }
+  $('bilan-corps').replaceChildren(t);
+  const b = $('bilan-suite'), pret = g.ready.includes(s.you), hote = s.host === s.you;
+  b.disabled = fini ? !hote : pret;
+  b.textContent = fini ? (s.solo ? 'Rejouer' : hote ? 'Revenir au salon' : "L'hôte peut relancer") : pret ? 'En attente des autres…' : `Manche ${g.round + 1}`;
+  b.onclick = () => envoyer({ t: fini ? 'again' : 'ready' }) || alerte('Reconnexion en cours…');
+  $('bilan-quitter').hidden = !fini;
+  if (!d.open) {
+    for (const x of document.querySelectorAll('dialog[open]:not(#depart)')) x.close();
+    d.showModal();
+    if (avant) son((fini ? rangs.find(r => r.i === s.you).rang === 1 : h.deltas[s.you] > 0) ? 'reussi' : 'rate');
+  }
+}
+$('bilan').addEventListener('cancel', e => e.preventDefault());
+
+function feuille() {
+  const s = etat, h = s.game.history, z = $('scores-corps');
+  if (!h.length) return z.replaceChildren(el('p', '', 'Les scores apparaîtront après la première manche.'));
+  const t = el('table', 'feuille'), tete = el('thead');
+  tete.append(ligne([['N°'], ...s.players.map((p, i) => [i === s.you ? 'Vous' : p.name])], 'th'));
+  t.append(tete);
+  for (const m of [...h].reverse()) {
+    const tr = ligne([[m.round]]);
+    m.totals.forEach((x, i) => {
+      const td = el('td', 'total', nombre(x));
+      td.append(el('small', m.deltas[i] > 0 ? 'plus' : 'moins', signe(m.deltas[i])));
+      tr.append(td);
+    });
+    t.append(tr);
+  }
+  z.replaceChildren(t);
+}
+
+// ---------------------------------------------------------------- transitions
+function signaler(s, avant) {
+  const g = s.game, a = avant?.game;
+  if (g.turn === s.you && !(a && a.turn === s.you && a.phase === g.phase && a.hand.length === g.hand.length)) {
+    son('tour');
+    if (document.hidden) return;
+    navigator.vibrate?.(25);
+  }
+  if (g.phase === 'trick_end' && a && a.phase !== 'trick_end') setTimeout(() => son(g.winner === s.you ? 'pli' : 'pliAutre'), 600);
+  if (a && a.phase === 'choose_trump' && g.phase === 'bid') banniere(`Atout : ${PEUPLES[g.trump].nom}`, `choisi par ${g.dealer === s.you ? 'vous' : s.players[g.dealer].name}`, 1500);
+}
+
+function recevoirEtat(s) {
+  const avant = etat;
+  etat = s;
+  const url = s.solo ? '/' : `/s/${s.code}`;
+  if (location.pathname !== url) history.replaceState(null, '', url);
+  if (!s.game) { distribue = false; return salon(s); }
+  const entree = $('jeu').hidden;
+  if (entree) { ecran('jeu'); $('main').replaceChildren(); $('centre').replaceChildren(); }
+  const g = s.game, neuve = !avant?.game || avant.game.round !== g.round;
+  const debut = ['bid', 'choose_trump'].includes(g.phase) && g.bids.every(b => b == null);
+  if (neuve && debut && !reprise) {
+    if ($('bilan').open) $('bilan').close();
+    return void distribuer(s);
+  }
+  // À la reprise, l'écran est redessiné tel quel, sans rejouer les animations.
+  const repere = reprise ? null : avant;
+  reprise = false;
+  if (distribue) return;
+  dessiner(s, repere);
+  signaler(s, repere);
+  bilan(s, repere);
+}
+
+function recevoir(m) {
+  if (m.t === 'state') recevoirEtat(m);
+  else if (m.t === 'seat') siege.garder({ code: m.code, token: m.token });
+  else if (m.t === 'error') { alerte(m.msg); if (etat?.game && !distribue) dessiner(etat, null); }
+  else if (m.t === 'left' || m.t === 'gone') {
+    const enJeu = !!etat;
+    siege.oublier();
+    if (m.t === 'left') invite = null;
+    if (!invite) history.replaceState(null, '', '/');
+    if (m.t === 'gone' && enJeu) { invite = null; alerte("Cette partie n'existe plus."); }
+    accueil();
+  } else if (m.t === 'replaced') $('ailleurs').showModal();
+}
+
+// ---------------------------------------------------------------- commandes générales
+document.addEventListener('pointerdown', reveiller, { passive: true });
+document.addEventListener('click', e => {
+  reveiller();
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.ouvre) { if (b.dataset.ouvre === 'scores') feuille(); $(b.dataset.ouvre).showModal(); }
+  if (b.dataset.action === 'quitter') {
+    if (!etat?.game || etat.game.phase === 'game_end') return void quitter();
+    $('depart-texte').textContent = etat.solo ? 'Cette partie sera perdue.' : 'Un bot prendra votre place jusqu\'à la fin.';
+    $('depart').showModal();
+  }
+});
+function quitter() {
+  if (!envoyer({ t: 'leave' })) recevoir({ t: 'left' });
+}
+$('depart-oui').onclick = () => { $('depart').close(); quitter(); };
+$('ailleurs-ici').onclick = () => { $('ailleurs').close(); reprise = true; reprendre(); };
+$('ailleurs').addEventListener('cancel', e => e.preventDefault());
+function boutonSon() {
+  for (const b of document.querySelectorAll('.btn-son')) {
+    b.querySelector('use').setAttribute('href', estMuet() ? '#i-muet' : '#i-son');
+    b.setAttribute('aria-label', estMuet() ? 'Activer le son' : 'Couper le son');
+  }
+}
+for (const b of document.querySelectorAll('.btn-son')) b.onclick = () => { basculer(); boutonSon(); son('touche'); };
+
+let redim;
+addEventListener('resize', () => { clearTimeout(redim); redim = setTimeout(() => { if (etat?.game && !distribue) dessiner(etat, null); }, 120); });
+
+let coupure = null;
+function surStatut(ouvert) {
+  if (ouvert) {
+    clearTimeout(coupure);
+    coupure = null;
+    $('reseau').hidden = true;
+    if (etat) reprise = true;
+  } else coupure ??= setTimeout(() => { $('reseau').hidden = false; }, 700); // un seul minuteur, malgré les essais répétés
+}
+
+(async () => {
+  boutonSon();
+  compteurSolo();
+  $('nom').value = localStorage.getItem('augure.nom') || '';
+  await chargerPortraits();
+  $('eventail').replaceChildren(...['F1', 'B13', 'M12', 'O1', 'R11', 'A13'].map((c, i) => {
+    const k = carte(c);
+    k.style.setProperty('--a', `${(i - 2.5) * 12}deg`);
+    return k;
+  }));
+  const s = siege.lire();
+  if (s && invite && s.code !== invite) siege.oublier();
+  // Avec un siège en mémoire, on attend la réponse du serveur avant d'afficher l'accueil.
+  if (siege.lire()) setTimeout(() => { if (!etat) accueil(); }, 2500);
+  else accueil();
+  demarrer(recevoir, surStatut);
+})();

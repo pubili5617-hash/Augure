@@ -1,1 +1,134 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111019"><title>Augure — Le jeu des présages</title><link rel="stylesheet" href="/static/style.css"></head><body><main><header><div class="sigil">✧</div><h1>AUGURE</h1><p>Le jeu des présages</p></header><section id="home"><label>Ton nom<input id="name" maxlength="24" value="Voyageur"></label><label>Joueurs en solo<select id="players"><option value="3">3 joueurs</option><option value="4">4 joueurs</option><option value="5">5 joueurs</option><option value="6">6 joueurs</option></select></label><button id="solo">Jouer en solo</button><button id="create">Créer un salon privé</button><label>Code du salon<input id="code" maxlength="4" placeholder="ABCD"></label><button id="join">Rejoindre</button></section><section id="game" hidden><div id="status"></div><div id="playersView"></div><div id="trump"></div><div id="table"></div><div id="actions"></div><div id="hand"></div></section><footer>Un jeu de stratégie et d'intuition · 3 à 6 joueurs</footer></main><script src="/static/app.js"></script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Augure</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Augure : un jeu de plis et de prédictions, seul ou entre amis.">
+<meta name="theme-color" content="#0a0e18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta property="og:title" content="Augure">
+<meta property="og:description" content="Annoncez vos plis, puis tenez parole. On vous attend à la table.">
+<link rel="icon" href="/static/icone.svg" type="image/svg+xml">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="preload" href="/static/fonts/grenze-gotisch-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<svg hidden aria-hidden="true">
+  <symbol id="i-B" viewBox="0 0 24 24"><path d="M13 1c1 5 6 7 6 13a7 7 0 0 1-14 0c0-3 2-5 3-7 1 1 1.5 2 1.5 3.5C12 8 13 5 13 1zm-1 20c2 0 3.5-1.5 3.5-3.5S13 14 12 12c-1 2-3.5 3.5-3.5 5.5S10 21 12 21z"/></symbol>
+  <symbol id="i-M" viewBox="0 0 24 24"><path d="M1 14C3 6 9 3 14 5c4 1.6 5 6 2 7.5-2 1-3.8-.3-3.4-2C9 10 9 15 14 15.5c3.5.3 6-1.5 9-3.5v4c-3 2.5-6 3.5-9.5 3.5C8 19.5 5 17 1 18z"/></symbol>
+  <symbol id="i-R" viewBox="0 0 24 24"><path d="M12 1c1.5 4 6 4.5 8.5 3.5C20 8 21 10 23 11c-3 1-4 3-3.5 6-3-1.5-5-.5-6.3 1L13 23h-2l-.2-5c-1.3-1.5-3.3-2.5-6.3-1C5 14 4 12 1 11c2-1 3-3 2.5-6.5C6 5.5 10.5 5 12 1zm0 5.5L11 15h2z"/></symbol>
+  <symbol id="i-A" viewBox="0 0 24 24"><path d="M12 0l2.3 7L20 4l-3 5.7 7 2.3-7 2.3L20 20l-5.7-3L12 24l-2.3-7L4 20l3-5.7L0 12l7-2.3L4 4l5.7 3z"/></symbol>
+  <symbol id="i-O" viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.5 9 .5 12c2 3 6 7 11.5 7s9.5-4 11.5-7C21.5 9 17.5 5 12 5zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 0h2v3h-2zM11 21h2v3h-2z"/></symbol>
+  <symbol id="i-F" viewBox="0 0 24 24"><path d="M9 1c6 2 10 6 10 11.5A7 7 0 0 1 12 20c-3.5 0-6-2.3-6-5.3C6 12 8 10 10.5 10c2 0 3.5 1.4 3.5 3.2 0 1.5-1 2.6-2.4 2.8.8-2.5-3-2.6-3 .2 0 1 1.2 1.9 3 1.9 2.8 0 4.7-2.2 4.7-5.3C16.3 8 12.5 5 9 1zM4 21c5 3 11 3 16 0-3 4-13 4-16 0z"/></symbol>
+  <symbol id="i-son" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM16 8c2 2 2 6 0 8M18.5 5c4 4 4 10 0 14" class="trait"/></symbol>
+  <symbol id="i-muet" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM16.5 9l5.5 6M22 9l-5.5 6" class="trait"/></symbol>
+  <symbol id="i-scores" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4" class="trait"/></symbol>
+  <symbol id="i-sortie" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4" class="trait"/></symbol>
+</svg>
+
+<div id="ciel" aria-hidden="true"></div>
+
+<main id="accueil" class="ecran" hidden>
+  <div class="eventail" id="eventail" aria-hidden="true"></div>
+  <h1>Augure</h1>
+  <p class="accroche">Annoncez vos plis. Tenez parole.</p>
+  <form id="form-accueil" autocomplete="off">
+    <p id="invitation" class="invitation" hidden></p>
+    <label for="nom">Votre nom</label>
+    <input id="nom" maxlength="14" placeholder="Voyageur" autocomplete="nickname" enterkeyhint="done">
+    <button class="btn fort" id="btn-rejoindre-invite" type="button" hidden>Rejoindre la table</button>
+    <div id="choix">
+      <section class="bloc">
+        <div class="ligne"><h2>Solo</h2>
+          <div class="compteur" id="compteur-solo" role="group" aria-label="Nombre de bots">
+            <button type="button" data-pas="-1" aria-label="Un bot de moins">−</button>
+            <output id="solo-bots">3 bots</output>
+            <button type="button" data-pas="1" aria-label="Un bot de plus">+</button>
+          </div></div>
+        <button class="btn fort" id="btn-solo" type="button">Jouer contre les bots</button>
+      </section>
+      <section class="bloc">
+        <h2>Entre amis</h2>
+        <button class="btn" id="btn-creer" type="button">Ouvrir un salon</button>
+        <div class="rejoindre">
+          <input id="code" maxlength="4" placeholder="CODE" aria-label="Code du salon" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <button class="btn" id="btn-rejoindre" type="submit">Rejoindre</button>
+        </div>
+      </section>
+    </div>
+  </form>
+  <button class="lien" data-ouvre="regles">Règles du jeu</button>
+</main>
+
+<main id="salon" class="ecran" hidden>
+  <h1 class="petit">Votre salon</h1>
+  <p class="code" id="salon-code" aria-label="Code du salon"></p>
+  <button class="btn fort" id="btn-partager">Inviter des amis</button>
+  <ul id="salon-sieges"></ul>
+  <div class="ligne" id="salon-bots">
+    <span>Bots pour compléter</span>
+    <div class="compteur" id="compteur-salon" role="group" aria-label="Nombre de bots">
+      <button type="button" data-pas="-1" aria-label="Un bot de moins">−</button>
+      <output id="salon-nb-bots">0</output>
+      <button type="button" data-pas="1" aria-label="Un bot de plus">+</button>
+    </div>
+  </div>
+  <button class="btn fort" id="btn-lancer">Lancer la partie</button>
+  <p class="note" id="salon-note"></p>
+  <button class="lien" data-action="quitter">Quitter le salon</button>
+</main>
+
+<main id="jeu" hidden>
+  <header class="barre">
+    <button class="rond" data-action="quitter" aria-label="Quitter la partie"><svg><use href="#i-sortie"/></svg></button>
+    <p id="manche"></p>
+    <button class="rond" data-ouvre="scores" aria-label="Feuille de scores"><svg><use href="#i-scores"/></svg></button>
+    <button class="rond btn-son" aria-label="Couper le son"><svg><use href="#i-son"/></svg></button>
+  </header>
+  <section id="rivaux" aria-label="Adversaires"></section>
+  <section id="table">
+    <div id="atout"></div>
+    <div id="centre"></div>
+  </section>
+  <section id="moi"></section>
+  <section id="main" aria-label="Votre main"></section>
+</main>
+
+<div id="vol" aria-hidden="true"></div>
+<canvas id="eclats" aria-hidden="true"></canvas>
+<div id="annonce" role="status"></div>
+<div id="alerte" role="status" aria-live="polite"></div>
+<div id="reseau" role="status" hidden>Reconnexion en cours…</div>
+
+<dialog id="regles">
+  <h2>Règles du jeu</h2>
+  <div class="defile">
+    <p>Soixante cartes : quatre peuples numérotés de 1 à 13, quatre Oracles et quatre Follets. À la manche 1 on reçoit une carte, à la manche 2 deux cartes, et ainsi de suite.</p>
+    <h3>L'atout</h3>
+    <p>La carte retournée donne l'atout. Si c'est un Follet, il n'y en a pas. Si c'est un Oracle, le donneur choisit. La dernière manche se joue sans atout.</p>
+    <h3>L'annonce</h3>
+    <p>Chacun annonce combien de plis il compte gagner, en commençant à gauche du donneur.</p>
+    <h3>Le jeu</h3>
+    <p>Suivez la couleur demandée si vous le pouvez. Les Oracles et les Follets se jouent à tout moment. Si un Follet ouvre, la première carte de couleur fixe la couleur. Si un Oracle ouvre, chacun joue ce qu'il veut.</p>
+    <h3>Qui gagne le pli ?</h3>
+    <p>Le premier Oracle. Sinon le plus fort atout. Sinon la plus forte carte de la couleur demandée. S'il n'y a que des Follets, le premier l'emporte.</p>
+    <h3>Les points</h3>
+    <p>Annonce tenue : 20 points, plus 10 par pli gagné. Annonce ratée : 10 points perdus par pli d'écart.</p>
+  </div>
+  <form method="dialog"><button class="btn fort">Fermer</button></form>
+</dialog>
+<dialog id="scores"><h2>Feuille de scores</h2><div class="defile" id="scores-corps"></div>
+  <form method="dialog"><button class="btn fort">Fermer</button></form></dialog>
+<dialog id="bilan"><h2 id="bilan-titre"></h2><div class="defile" id="bilan-corps"></div>
+  <button class="btn fort" id="bilan-suite"></button><button class="lien" id="bilan-quitter" data-action="quitter">Quitter</button></dialog>
+<dialog id="depart"><h2>Quitter la table ?</h2><p id="depart-texte"></p>
+  <button class="btn fort" id="depart-oui">Quitter</button>
+  <form method="dialog"><button class="lien">Rester</button></form></dialog>
+<dialog id="ailleurs"><h2>Partie ouverte ailleurs</h2><p>Votre place est occupée par un autre onglet ou un autre appareil.</p>
+  <button class="btn fort" id="ailleurs-ici">Reprendre ici</button></dialog>
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

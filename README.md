@@ -1,21 +1,56 @@
 # Augure
-Jeu de plis et d'annonces mobile-first en français. FastAPI, WebSockets et HTML/CSS/JavaScript natif.
+
+Jeu de plis et de prédictions en ligne, en français, pensé pour le téléphone.
+Seul contre 2 à 5 bots, ou entre amis (3 à 6 joueurs) avec un code à 4 lettres. Sans compte.
+
+## Mettre en ligne depuis un téléphone (Render, offre gratuite)
+
+1. Dans le navigateur, ouvrez **render.com** et connectez-vous avec GitHub.
+2. Touchez **New → Blueprint**.
+3. Autorisez Render à lire ce dépôt, puis sélectionnez-le.
+4. Choisissez la **branche** qui contient le jeu. Render y lit `render.yaml` : il n'y a rien à remplir.
+5. Touchez **Apply** (ou **Deploy Blueprint**) et patientez quelques minutes.
+6. Ouvrez l'adresse affichée, du type `https://augure-xxxx.onrender.com`. C'est elle que vous partagez.
+7. Facultatif : menu de partage du navigateur → **Sur l'écran d'accueil**.
+
+Ensuite, chaque commit sur cette branche redéploie le jeu.
+
+À savoir avec l'offre gratuite :
+
+- Sans visite pendant 15 minutes, le serveur s'endort. Le réveil prend environ une minute.
+- Les parties vivent en mémoire : un redéploiement ou une mise en veille les efface.
+- Gardez une seule instance, sinon les salons ne se verraient plus entre eux.
 
 ## Lancer en local
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
-Ouvrir http://127.0.0.1:8000.
 
-## Déploiement Render
-Dans Render : New + → Blueprint, connecter ce dépôt et valider le service défini dans render.yaml. Les salons sont en mémoire et sont réinitialisés lors d'un redémarrage.
-
-## Tests
-```bash
-python -m pytest -q
+```sh
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload     # http://localhost:8000
+pytest                            # règles, 600 parties simulées, serveur
 ```
 
-Les portraits SVG sont des placeholders artistiques. Les prompts pour les portraits cinématographiques sont dans PORTRAITS.md.
+## Organisation
+
+| Chemin | Rôle |
+|---|---|
+| `app/rules.py` | Règles, sans réseau |
+| `app/bots.py` | Bots : ils ne voient que leur main et la table |
+| `app/rooms.py` | Salons, reconnexion, rythme de la partie |
+| `app/main.py` | FastAPI et WebSocket |
+| `static/` | Interface HTML, CSS et JS, sans framework |
+| `PORTRAITS.md` | Prompts des portraits et mode d'emploi |
+| `tools/remplacements.cjs` | Dessine les images de remplacement |
+
+## Choix de règles
+
+- Le joueur à gauche du donneur annonce et ouvre le premier. Le premier donneur est tiré au sort.
+- Si un Follet ouvre et qu'un Oracle suit, la première carte de couleur fixe quand même la couleur demandée.
+- La somme des annonces peut égaler le nombre de plis.
+
+## Déconnexions
+
+Le siège est mémorisé sur l'appareil : rouvrir la page suffit pour revenir. Après 30 secondes
+d'absence, un bot joue à la place de l'absent, qui reprend la main à son retour. Si plus personne
+n'est connecté, la partie se met en pause, et disparaît au bout de 45 minutes.
+
+Polices Alegreya, Grenze Gotisch et Source Serif 4, sous licence SIL OFL (`static/fonts/`).

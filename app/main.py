@@ -1,82 +1,169 @@
-import asyncio, random, string, uuid
+"""Serveur web d'Augure : fichiers statiques et WebSocket de jeu."""
+from __future__ import annotations
+
+import asyncio
+import json
+import unicodedata
+from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from urllib.parse import quote
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
-from .game import Game, bot_bid, bot_card, SUITS
 
-ROOT=Path(__file__).resolve().parent
-app=FastAPI(title="Augure")
-app.mount("/static",StaticFiles(directory=ROOT/"static"),name="static")
-rooms={}
+from .rooms import Conn, Lobby, Room, Seat
+from .rules import RuleError
 
-class SoloRequest(BaseModel):
-    name:str="Voyageur"
-    players:int=3
+STATIC = Path(__file__).resolve().parent.parent / "static"
+PORTRAITS = STATIC / "portraits"
+IMAGE_TYPES = (".webp", ".jpg", ".jpeg", ".png")
 
-class Room:
-    def __init__(self,host,name):
-        self.code="".join(random.choices(string.ascii_uppercase,k=4)); self.host=host
-        self.members=[(host,name,False)]; self.game=None; self.sockets={}
-    def lobby(self): return {"code":self.code,"players":[{"id":i,"name":n,"is_bot":b} for i,n,b in self.members]}
+lobby = Lobby()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    task = asyncio.create_task(lobby.janitor())
+    yield
+    task.cancel()
+
+
+app = FastAPI(title="Augure", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.middleware("http")
+async def headers(request, call_next):
+    response = await call_next(request)
+    # Toujours revalider (ETag) : une mise en ligne est visible aussitôt.
+    response.headers.setdefault("Cache-Control", "no-cache")
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@app.get("/api/sante")
+async def health():
+    return {"ok": True}
+
+
+def plain(text: str) -> str:
+    """« Marées » → « marees » : les noms de fichiers envoyés d'un téléphone varient."""
+    text = unicodedata.normalize("NFD", text.lower())
+    return "".join(c for c in text if not unicodedata.combining(c)).strip()
+
+
+@app.get("/api/portraits")
+async def portraits():
+    """Nom → adresse. Une image déposée dans portraits/ prime sur le remplacement."""
+    found = {}
+    for folder in (PORTRAITS / "remplacement", PORTRAITS):
+        files = [f for f in folder.iterdir() if f.suffix.lower() in IMAGE_TYPES]
+        # Le format le plus léger est lu en dernier, donc l'emporte.
+        for f in sorted(files, key=lambda f: -IMAGE_TYPES.index(f.suffix.lower())):
+            url = quote(f.relative_to(STATIC).as_posix())
+            found[plain(f.stem)] = f"/static/{url}?v={int(f.stat().st_mtime)}"
+    return found
+
 
 @app.get("/")
-async def home(): return FileResponse(ROOT/"static/index.html")
-@app.get("/health")
-async def health(): return {"status":"ok"}
+@app.get("/s/{code}")
+async def index(code: str = ""):
+    return FileResponse(STATIC / "index.html")
 
-@app.post("/api/solo")
-async def solo(req:SoloRequest):
-    if not 3<=req.players<=6: raise HTTPException(400,"Choisir 3 à 6 joueurs")
-    pid=str(uuid.uuid4()); members=[(pid,req.name[:24] or "Voyageur",False)]
-    members += [(f"bot{i}",f"Oracle {i}",True) for i in range(req.players-1)]
-    g=Game(members); g.start_round()
-    rooms[pid]=Room(pid,req.name); rooms[pid].game=g; rooms[pid].code=pid[:4].upper()
-    return {"room":pid,"player":pid,"state":g.public_state(pid)}
 
-@app.post("/api/rooms")
-async def create_room(data:dict):
-    pid=str(uuid.uuid4()); r=Room(pid,str(data.get("name","Voyageur"))[:24]); rooms[r.code]=r
-    return {"code":r.code,"player":pid,"invite":f"/?room={r.code}"}
-@app.post("/api/rooms/{code}/join")
-async def join_room(code:str,data:dict):
-    r=rooms.get(code.upper())
-    if not r: raise HTTPException(404,"Salon introuvable")
-    pid=str(uuid.uuid4()); r.members.append((pid,str(data.get("name","Invité"))[:24],False))
-    return {"code":r.code,"player":pid,"lobby":r.lobby()}
-async def broadcast(room):
-    for pid,ws in list(room.sockets.items()):
-        try: await ws.send_json({"state":room.game.public_state(pid) if room.game else None,"lobby":room.lobby()})
-        except: pass
-async def run_bots(room):
-    g=room.game
-    while g and g.phase not in ("finished",) and g.current_player() and g.current_player().is_bot:
-        p=g.current_player()
-        if g.phase=="bidding": g.bid(p.id,bot_bid(p.hand,g.round_no,g.trump))
-        elif g.phase=="playing": g.play(p.id,bot_card(g,p))
-        await broadcast(room); await asyncio.sleep(.35)
-        if g.phase=="round_end": break
-@app.websocket("/ws/{code}/{pid}")
-async def ws_endpoint(ws:WebSocket,code:str,pid:str):
-    await ws.accept(); room=rooms.get(code.upper()) or rooms.get(code)
-    if not room: await ws.close(code=4404); return
-    room.sockets[pid]=ws
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+def clean_name(raw) -> str:
+    text = raw if isinstance(raw, str) else ""
+    text = "".join(c for c in text if not unicodedata.category(c).startswith("C"))
+    return " ".join(text.split())[:14].strip() or "Voyageur"
+
+
+class Session:
+    """Ce qu'une connexion occupe : au plus un siège."""
+
+    def __init__(self, conn: Conn):
+        self.conn = conn
+        self.room: Room | None = None
+        self.seat: Seat | None = None
+
+    def sit(self, room: Room, seat: Seat) -> None:
+        self.release()
+        self.room, self.seat = room, seat
+        self.conn.send({"t": "seat", "code": room.code, "token": seat.token})
+        room.attach(seat, self.conn)
+
+    def release(self) -> None:
+        if self.room:
+            self.room.detach(self.seat, self.conn)
+        self.room = self.seat = None
+
+    def handle(self, m: dict) -> None:
+        t = m.get("t")
+        if t == "ping":
+            self.conn.send({"t": "pong"})
+        elif t == "solo":
+            count = m.get("bots")
+            if type(count) is not int or not 2 <= count <= 5:
+                raise RuleError("Choisissez de 2 à 5 bots.")
+            room = lobby.create(solo=True)
+            seat = room.add_human(clean_name(m.get("name")))
+            room.bots = count
+            self.sit(room, seat)
+            room.start(seat)
+        elif t == "create":
+            room = lobby.create(solo=False)
+            self.sit(room, room.add_human(clean_name(m.get("name"))))
+        elif t == "join":
+            room = lobby.get(m.get("code"))
+            if not room or room.solo:
+                raise RuleError("Aucun salon ne porte ce code.")
+            self.sit(room, room.add_human(clean_name(m.get("name"))))
+        elif t == "resume":
+            found = lobby.find_seat(m.get("code"), m.get("token"))
+            if found:
+                self.sit(*found)
+            else:
+                self.conn.send({"t": "gone"})
+        elif not self.room or self.seat.conn is not self.conn:
+            raise RuleError("Vous n'êtes dans aucune partie.")
+        elif t == "leave":
+            room, seat = self.room, self.seat
+            self.room = self.seat = None
+            room.leave(seat)
+            self.conn.send({"t": "left"})
+        elif t == "bots":
+            self.room.set_bots(self.seat, m.get("count"))
+        elif t == "start":
+            self.room.start(self.seat)
+        elif t == "again":
+            self.room.again(self.seat)
+        elif t in ("bid", "play", "trump", "ready"):
+            self.room.act(self.seat, t, m.get("v"))
+
+
+@app.websocket("/ws")
+async def websocket(ws: WebSocket):
+    await ws.accept()
+    conn = Conn(ws)
+    session = Session(conn)
+    writer = asyncio.create_task(conn.writer())
     try:
-        await ws.send_json({"state":room.game.public_state(pid) if room.game else None,"lobby":room.lobby()})
-        if room.game: asyncio.create_task(run_bots(room))
         while True:
-            msg=await ws.receive_json(); g=room.game
+            text = await ws.receive_text()
             try:
-                if msg.get("action")=="start":
-                    if len(room.members)<3:
-                        room.members += [(f"bot{i}",f"Augure {i}",True) for i in range(3-len(room.members))]
-                    g=Game(room.members); room.game=g; g.start_round()
-                elif g and msg.get("action")=="bid": g.bid(pid,int(msg["value"]))
-                elif g and msg.get("action")=="play": g.play(pid,int(msg["index"]))
-                elif g and msg.get("action")=="trump": g.choose_trump(msg.get("suit"))
-                elif g and msg.get("action")=="next" and g.phase=="round_end": g.start_round()
-                await broadcast(room)
-                if g: asyncio.create_task(run_bots(room))
-            except (ValueError,KeyError) as e: await ws.send_json({"error":str(e)})
-    except WebSocketDisconnect: room.sockets.pop(pid,None)
+                message = json.loads(text) if len(text) <= 1000 else None
+            except ValueError:
+                message = None
+            if not isinstance(message, dict):
+                continue
+            try:
+                session.handle(message)
+            except RuleError as e:
+                conn.send({"t": "error", "msg": str(e)})
+    except (WebSocketDisconnect, RuntimeError, KeyError):
+        pass
+    finally:
+        session.release()
+        writer.cancel()
