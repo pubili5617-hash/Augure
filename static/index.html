@@ -202,6 +202,7 @@
     <section id="histoire-monde" class="histoire-monde" hidden>
       <div class="histoire-carte-colonne">
         <div class="histoire-carte-entete"><div><h3 id="histoire-carte-titre">Carte du monde</h3><p id="histoire-carte-sous-titre">Choisis un royaume pour explorer ses niveaux.</p></div><button id="histoire-vue-monde" class="histoire-petit-bouton" type="button" hidden>← Monde</button><button id="histoire-zoom" class="histoire-petit-bouton" type="button" aria-pressed="false">⤢ Agrandir</button></div>
+        <div class="histoire-hud"><div class="histoire-sceaux" id="histoire-sceaux" aria-label="Sceaux obtenus"></div><button type="button" class="histoire-petit-bouton" id="histoire-journal-ouvrir">☷ Carnet <span id="histoire-reliques"></span></button></div>
         <div id="histoire-carte-viewport" class="histoire-carte-viewport">
           <div id="histoire-carte" class="histoire-carte">
             <img class="histoire-carte-image" src="/static/histoire/carte-eldoria.webp" alt="Carte illustrée des royaumes fictifs d’Eldoria" width="1100" height="699">
@@ -219,12 +220,14 @@
           <div id="parcours-niveaux" aria-label="Niveaux du royaume"></div>
           <div id="parcours-objets"></div>
           <div id="parcours-voyageur" class="parcours-voyageur" aria-hidden="true"><img src="/static/histoire/personnage-F.webp" alt=""></div>
-          <div class="parcours-legende" aria-hidden="true"><span>★ Objectif validé</span><span>• Niveau suivant</span></div>
+
         </div>
-        <div class="histoire-sceaux" id="histoire-sceaux" aria-label="Sceaux obtenus"></div>
-        <div class="histoire-carte-actions"><button type="button" class="histoire-petit-bouton" id="histoire-journal-ouvrir">☷ Carnet de voyage <span id="histoire-reliques"></span></button></div>
       </div>
-      <section id="histoire-rencontre" class="histoire-rencontre" aria-labelledby="histoire-rencontre-titre">
+
+    </section>
+  </div>
+</dialog>
+<dialog id="histoire-rencontre" class="histoire-fenetre histoire-rencontre recit-popup" aria-labelledby="histoire-rencontre-titre">
         <div class="histoire-rencontre-scene">
           <img id="histoire-npc" class="histoire-npc" alt="" width="180" height="260">
           <div class="histoire-rencontre-texte">
@@ -237,12 +240,9 @@
         <div class="histoire-rencontre-bas">
           <p id="recit-contexte" class="recit-contexte"></p>
           <div id="recit-actions" class="recit-actions"></div>
-          <p id="histoire-defis" class="parcours-aide" hidden>Touche un niveau numéroté sur le parcours pour voir ses objectifs et jouer.</p>
+          <form method="dialog"><button class="lien">Retour à la carte</button></form>
         </div>
-      </section>
-    </section>
-  </div>
-</dialog>
+      </dialog>
 <dialog id="mission-detail" class="histoire-fenetre" aria-labelledby="mission-titre">
   <div id="mission-scene" class="mission-scene">
     <img id="mission-personnage" alt="" class="mission-personnage" width="180" height="260">

@@ -26,7 +26,7 @@ let invite = (location.pathname.match(/^\/s\/([a-z]{4})$/i) || [])[1]?.toUpperCa
 function ecran(nom) {
   if (nom !== 'accueil') {
     intro.fermer();
-    for (const id of ['solo-configuration', 'amis-configuration', 'histoire', 'mission-detail', 'histoire-journal', 'histoire-evenement', 'reglages-son']) $(id).close();
+    for (const id of ['solo-configuration', 'amis-configuration', 'histoire', 'histoire-rencontre', 'mission-detail', 'histoire-journal', 'histoire-evenement', 'reglages-son']) $(id).close();
   }
   for (const id of ['accueil', 'salon', 'jeu']) $(id).hidden = id !== nom;
   if (nom !== 'jeu') { $('vol').replaceChildren(); $('bilan').close(); }

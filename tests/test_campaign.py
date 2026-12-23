@@ -89,6 +89,9 @@ def test_campaign_assets_and_markup():
         for ident in ("recit-actions", "histoire-carte", "histoire-rencontre", "reglages-son", "volume-musique", "volume-effets",
                       "histoire-journal", "histoire-evenement", "mission-lancer", "parcours-niveaux", "mission-parties", "mission-total"):
             assert f'id="{ident}"' in html
+        assert '<dialog id="histoire-rencontre"' in html
+        assert html.index('<dialog id="histoire-rencontre"') > html.index('</dialog>', html.index('<dialog id="histoire"'))
+        assert 'id="histoire-defis"' not in html
         assert client.get("/static/histoire/campagne.json").json() == REGIONS
         for file in ("carte-eldoria.webp", *(f"personnage-{k}.webp" for k in "MRABOF"), *(f"region-{k}.webp" for k in "MRABOF")):
             response = client.get(f"/static/histoire/{file}")

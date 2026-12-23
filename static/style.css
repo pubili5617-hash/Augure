@@ -821,3 +821,51 @@ td.total{font-weight:700}
 @media(min-width:701px){.histoire-parcours{max-height:none;max-width:520px;justify-self:center}}
 #histoire-parcours .recit-objet{max-width:68px}
 #histoire-parcours .recit-objet-label{left:50%;right:auto;translate:-36% -3px}
+
+/* Campagne : la carte est la scène. Les rencontres ne quittent jamais le plateau. */
+#histoire{width:min(100vw,1100px);height:100dvh;max-height:100dvh;gap:0}
+#histoire-corps.histoire-defile{background:radial-gradient(ellipse at 50% 30%,#253b40aa,transparent 72%)}
+#histoire-monde:not([hidden]){display:flex;flex-direction:column;align-items:center;padding:12px;gap:0;min-height:100%}
+.histoire-carte-colonne{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;flex:1}
+.histoire-carte-entete{width:min(100%,850px);justify-content:flex-end}
+.histoire-carte-entete>div{flex:1;min-width:0}
+.histoire-hud{display:flex;align-items:center;justify-content:space-between;gap:10px;width:min(100%,850px)}
+.histoire-hud .histoire-sceaux{flex:1;gap:clamp(7px,3vw,16px);padding:4px 8px;justify-content:space-evenly}
+.histoire-hud .histoire-sceau{width:35px;height:35px;border-radius:8px}
+.histoire-hud .histoire-sceau svg{width:18px;height:18px}
+.histoire-hud .histoire-petit-bouton{min-height:44px}
+.histoire-carte-viewport{width:min(100%,900px);flex:none;margin:auto 0}
+#histoire-monde.carte-grande .histoire-carte-viewport{width:100%;max-width:900px}
+#histoire-monde.parcours-actif .histoire-carte-entete,#histoire-monde.parcours-actif .histoire-hud{width:min(100%,580px)}
+#histoire-parcours{flex:none;width:min(100%,580px,calc((100dvh - 170px)*.851));max-width:none;min-height:0;max-height:none;margin:auto 0;aspect-ratio:4/4.7}
+.parcours-titre{justify-content:flex-end}
+#parcours-nom{display:none}
+.parcours-niveau .parcours-borne{position:relative}
+.parcours-niveau.verrouille .parcours-borne{font-size:clamp(1.12rem,4vw,1.58rem)}
+.parcours-cadenas{position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;min-width:22px;height:22px;padding:2px;border-radius:50%;border:1px solid #d5c6a2;background:#222936;font:normal .68rem/1 system-ui,sans-serif}
+.recit-personnage,.parcours-portail{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);pointer-events:auto;border:0;background:none;color:#fbedc3;padding:0;display:grid;justify-items:center;gap:2px;z-index:5;cursor:pointer;min-width:44px;min-height:44px}
+.recit-personnage img{width:clamp(46px,14vw,80px);height:clamp(67px,19vw,108px);object-fit:contain;filter:drop-shadow(0 3px 4px #000b);animation:pion-respire 2s ease-in-out infinite alternate}
+.recit-personnage-label,.portail-label{color:#f9e6ab;font:700 .65rem/1.1 system-ui,sans-serif;background:#101926ed;border:1px solid #e4c078aa;border-radius:10px;padding:4px 7px;box-shadow:0 2px 6px #0009;white-space:nowrap}
+.recit-personnage:not(.lu) .recit-personnage-label{background:#e8c879;color:#211b14;box-shadow:0 0 12px #f8de8b88}
+.parcours-portail{z-index:5;min-width:64px}
+.portail-symbole{font:800 1.05rem/1 system-ui,sans-serif;display:grid;place-items:center;border:1px solid #c1b69b;border-radius:50%;background:#242d37dc;width:37px;height:37px;box-shadow:0 3px 5px #0009;color:#c0b49a}
+.parcours-portail.ouvert .portail-symbole{background:radial-gradient(circle,#ffe4a0,#ae7234);color:#322216;border-color:#fff1b1;box-shadow:0 0 16px #f6d380}
+.parcours-portail.ouvert .portail-label{background:#e8c879;color:#211b14}
+#histoire-rencontre{width:min(92vw,480px);padding:0;gap:0;overflow:auto;overscroll-behavior:contain;border:1px solid #bca371;border-radius:17px}
+#histoire-rencontre::backdrop,#mission-detail::backdrop,#histoire-evenement::backdrop,#histoire-journal::backdrop{background:#0b0e1959}
+#histoire-rencontre .histoire-rencontre-scene{flex:none;min-height:170px;padding:14px}
+#histoire-rencontre .histoire-rencontre-bas{padding:10px 15px 15px;flex:none}
+#histoire-rencontre .histoire-rencontre-bas form button{min-height:40px}
+#histoire-rencontre .histoire-npc{height:clamp(112px,32vw,185px)}
+#histoire-rencontre .recit-contexte:empty{display:none}
+@media(min-width:701px){#histoire-monde:not([hidden]){padding:12px 24px}#histoire{border-radius:0}}
+@media(max-width:700px){
+  #histoire-monde:not([hidden]){padding:8px 8px max(10px,env(safe-area-inset-bottom))}
+  #histoire-parcours{width:min(100%,calc((100dvh - 174px)*.851));margin:auto 0;min-height:0}
+  .histoire-carte-viewport{margin:12px 0 auto}
+  #histoire-rencontre{margin:auto auto max(12px,env(safe-area-inset-bottom));max-height:78dvh}
+  #histoire-rencontre .histoire-rencontre-scene{grid-template-columns:26% minmax(0,1fr);padding:12px 10px 0;min-height:140px}
+  .recit-personnage-label,.portail-label{font-size:.6rem;padding:3px 5px}
+}
+@media(max-height:620px) and (orientation:landscape){#histoire-parcours{width:min(100%,440px);margin:0 auto}#histoire-monde:not([hidden]){min-height:0}}
+@media(prefers-reduced-motion:reduce){.recit-personnage img,#histoire-rencontre *{animation:none!important;transition:none!important}}
