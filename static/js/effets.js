@@ -57,19 +57,19 @@ export function eclat(x, y) {
   c.scale(d, d);
   const R = Math.hypot(innerWidth, innerHeight) * .6, t0 = performance.now(), DUREE = 1300;
   const rayons = Array.from({ length: 22 }, (_, i) => ({ a: i / 22 * 6.283 + Math.random() * .2, l: .5 + Math.random() * .5, w: .012 + Math.random() * .035 }));
-  const grains = Array.from({ length: 90 }, () => ({ a: Math.random() * 6.283, v: 60 + Math.random() * 330, r: .8 + Math.random() * 2.6, h: Math.random() < .3 ? '#fff' : '#cdbbff' }));
+  const grains = Array.from({ length: 90 }, () => ({ a: Math.random() * 6.283, v: 60 + Math.random() * 330, r: .8 + Math.random() * 2.6, h: Math.random() < .3 ? '#fff' : '#e5e3dd' }));
   $('jeu').animate([{ translate: '0 0' }, { translate: '-4px 3px' }, { translate: '4px -2px' }, { translate: '-2px 1px' }, { translate: '0 0' }], { duration: 340 });
   requestAnimationFrame(function image(t) {
     const p = Math.min(1, Math.max(0, (t - t0) / DUREE)), s = 1 - (1 - p) ** 3;
     c.clearRect(0, 0, innerWidth, innerHeight);
     if (p >= 1) return;
     c.globalCompositeOperation = 'lighter';
-    c.fillStyle = `rgba(214,198,255,${.4 * Math.max(0, 1 - p * 5)})`;
+    c.fillStyle = `rgba(229,227,221,${.4 * Math.max(0, 1 - p * 5)})`;
     c.fillRect(0, 0, innerWidth, innerHeight);
     const g = c.createRadialGradient(x, y, 0, x, y, R * s + 1);
-    g.addColorStop(0, `rgba(255,250,255,${.85 * (1 - p)})`);
-    g.addColorStop(.35, `rgba(170,140,255,${.4 * (1 - p)})`);
-    g.addColorStop(1, 'rgba(120,90,255,0)');
+    g.addColorStop(0, `rgba(255,253,248,${.85 * (1 - p)})`);
+    g.addColorStop(.35, `rgba(205,205,202,${.4 * (1 - p)})`);
+    g.addColorStop(1, 'rgba(155,155,155,0)');
     c.fillStyle = g;
     for (const r of rayons) {
       const a = r.a + p * .35, l = R * s * r.l;
@@ -78,7 +78,7 @@ export function eclat(x, y) {
       c.lineTo(x + Math.cos(a + r.w) * l, y + Math.sin(a + r.w) * l);
       c.fill();
     }
-    c.strokeStyle = `rgba(240,232,255,${1 - p})`;
+    c.strokeStyle = `rgba(248,246,240,${1 - p})`;
     c.lineWidth = 3 * (1 - p) + .5;
     c.beginPath(); c.arc(x, y, 30 + R * .55 * s, 0, 7); c.stroke();
     c.globalAlpha = 1 - p;

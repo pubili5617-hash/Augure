@@ -10,7 +10,7 @@
 :root{
   --nuit:#0a0e18; --nuit2:#131a2a; --encre:#1d1a22;
   --lune:#e9e3d2; --brume:#98a3ba; --trait:#2f3a52;
-  --B:#ff6a4a; --M:#5fb0ff; --R:#7fd06a; --A:#f3c653; --O:#c9b6ff; --F:#9deee0;
+  --B:#f1524f; --M:#489bff; --R:#54cb79; --A:#f4cd44; --O:#f1eee8; --F:#b5bac2;
   --titre:Grenze,serif; --texte:Alegreya,Georgia,serif;
   color-scheme:dark;
 }
@@ -97,7 +97,7 @@ input::placeholder{color:#7d88a0}
 .medaillon{width:48px;height:48px;margin:3px auto 2px;border-radius:50%;position:relative;box-shadow:0 0 0 2px var(--trait)}
 .medaillon img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 25%;transform-origin:50% 40%;display:block}
 .actif .medaillon{box-shadow:0 0 0 3px var(--lune),0 0 18px 3px #e9e3d288}
-.gagne .medaillon{box-shadow:0 0 0 3px var(--O),0 0 26px 8px #c9b6ffaa}
+.gagne .medaillon{box-shadow:0 0 0 3px var(--O),0 0 26px 8px #f1eee8aa}
 .donneur .medaillon::after{content:"D";position:absolute;right:-7px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:var(--lune);color:var(--encre);font:700 .8rem/20px var(--texte);text-align:center}
 .absent{opacity:.55}
 .joueur .nom{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95rem}
@@ -186,3 +186,48 @@ td.total{font-weight:700}
   .nombres button{width:44px;height:44px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Paquet réaliste : quatre couleurs de jeu, deux familles spéciales achromatiques. */
+.carte{
+  --encre-carte:#101217;--plaque:var(--c);
+  border-radius:calc(var(--cw)*.085);
+  box-shadow:0 2px 6px #000b,0 0 0 1px #0008;
+}
+.carte .face{border:calc(var(--cw)*.045) solid var(--c);background:#101217}
+.carte .face::after{border-radius:calc(var(--cw)*.035);box-shadow:inset 0 0 0 1px #06080ac0,inset 0 0 8px #0008;pointer-events:none}
+.carte img{object-fit:cover;object-position:center}
+.carte .coin{
+  min-width:.34em;min-height:.49em;padding:.035em .025em .04em;
+  background:var(--plaque);color:var(--encre-carte);border:1px solid #0006;
+  border-top:0;border-left:0;border-bottom-right-radius:.065em;
+  box-shadow:0 2px 4px #0006;
+}
+.carte .coin b{font:700 .31em/.94 var(--texte);letter-spacing:-.065em}
+.carte .coin svg{width:.18em;height:.18em;margin-top:.025em}
+.carte-nom{
+  position:absolute;z-index:1;bottom:.045em;left:.04em;right:.40em;
+  background:#0b0d12e8;color:var(--c);border:1px solid var(--c);
+  border-radius:.035em;padding:.03em .04em;overflow:hidden;
+  font:700 .135em/1.05 var(--texte);text-align:center;white-space:nowrap;letter-spacing:.015em;
+}
+.carte.c-O{--plaque:#f1eee8;--encre-carte:#11141a}
+.carte.c-O .face{border-color:#f1eee8}
+.carte.c-O .carte-nom{background:#f1eee8;color:#11141a;border:1px solid #696e77}
+.carte.c-F{--plaque:#191b20;--encre-carte:#f8f6f0}
+.carte.c-F .face{border-color:#b5bac2}
+.carte.c-F .carte-nom{background:#111319;color:#f8f6f0;border:1px solid #b5bac2}
+.carte.c-F .coin{border-color:#b5bac2}
+.carte.c-O .coin b,.carte.c-F .coin b{font-family:Georgia,serif;letter-spacing:0}
+.liens-accueil{display:flex;justify-content:center;gap:1.2rem;flex-wrap:wrap}
+#collection{width:min(94vw,58rem);max-height:92dvh}
+#collection>h2,#collection>form{flex:none}
+#collection .defile{padding:.1rem .2rem .5rem}
+.collection-groupe{border-top:1px solid var(--trait);padding:.7rem 0 1rem}
+.collection-titre{display:flex;align-items:center;gap:.45rem;color:var(--c);font-size:1.4rem;margin:0 0 .65rem}
+.collection-titre span{display:inline-flex}
+.collection-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(73px,1fr));gap:.5rem;--cw:100%}
+.collection-grille .carte{width:100%;height:auto;aspect-ratio:2/3;container-type:inline-size;border-radius:6px;font-size:inherit}
+.collection-grille .carte .face,.collection-grille .carte .dos{border-width:3px}
+.collection-grille .carte .face,.collection-grille .carte .corps,.collection-grille .carte .dos{border-radius:6px}
+.collection-grille .carte .coin{font-size:100cqi}
+.collection-grille .carte .carte-nom{font-size:13.5cqi;bottom:4.5cqi;left:4cqi;right:40cqi;padding:1.5cqi 2cqi;border-radius:3px}

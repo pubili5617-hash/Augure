@@ -471,13 +471,29 @@ function recevoir(m) {
   } else if (m.t === 'replaced') $('ailleurs').showModal();
 }
 
+// Collection complète : mêmes instances de cartes que sur la table, sans modifier le jeu.
+function collection() {
+  const z = $('collection-corps');
+  if (z.childElementCount) return;
+  for (const k of [...COULEURS, 'O', 'F']) {
+    const special = !COULEURS.includes(k), n = special ? 4 : 13;
+    const groupe = el('section', `collection-groupe c-${k}`);
+    const h = el('h3', 'collection-titre', special ? (k === 'O' ? 'Oracles · mages' : 'Follets · fous') : PEUPLES[k].nom);
+    h.prepend(Object.assign(document.createElement('span'), { innerHTML: icone(k) }));
+    const g = el('div', 'collection-grille');
+    for (let v = 1; v <= n; v++) g.append(carte(`${k}${v}`, 'div', true));
+    groupe.append(h, g);
+    z.append(groupe);
+  }
+}
+
 // ---------------------------------------------------------------- commandes générales
 document.addEventListener('pointerdown', reveiller, { passive: true });
 document.addEventListener('click', e => {
   reveiller();
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.ouvre) { if (b.dataset.ouvre === 'scores') feuille(); $(b.dataset.ouvre).showModal(); }
+  if (b.dataset.ouvre) { if (b.dataset.ouvre === 'scores') feuille(); if (b.dataset.ouvre === 'collection') collection(); $(b.dataset.ouvre).showModal(); }
   if (b.dataset.action === 'quitter') {
     if (!etat?.game || etat.game.phase === 'game_end') return void quitter();
     $('depart-texte').textContent = etat.solo ? 'Cette partie sera perdue.' : 'Un bot prendra votre place jusqu\'à la fin.';
@@ -516,7 +532,7 @@ function surStatut(ouvert) {
   compteurSolo();
   $('nom').value = localStorage.getItem('augure.nom') || '';
   await chargerPortraits();
-  $('eventail').replaceChildren(...['F1', 'B13', 'M12', 'O1', 'R11', 'A13'].map((c, i) => {
+  $('eventail').replaceChildren(...['F1', 'B13', 'M12', 'R11', 'A13', 'O1'].map((c, i) => {
     const k = carte(c);
     k.style.setProperty('--a', `${(i - 2.5) * 12}deg`);
     return k;

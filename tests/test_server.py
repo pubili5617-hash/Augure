@@ -65,6 +65,22 @@ def test_pages(client):
         assert client.get(url).status_code == 200
 
 
+def test_portraits_du_paquet_complet(client):
+    from app.rules import DECK
+    import hashlib
+
+    peuples = dict(B="braises", M="marees", R="ronces", A="astres", O="oracle", F="follet")
+    portraits = client.get("/api/portraits").json()
+    images = []
+    for c in DECK:
+        url = portraits[f"{peuples[c[0]]}-{c[1:]}"]
+        response = client.get(url)
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "image/webp"
+        images.append(hashlib.sha256(response.content).hexdigest())
+    assert len(images) == len(set(images)) == 60
+
+
 def test_solo_complet_puis_rejouer(client):
     with client.websocket_connect("/ws") as ws:
         ws.send_json({"t": "solo", "name": "Ada", "bots": 5})

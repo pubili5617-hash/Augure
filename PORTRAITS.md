@@ -1,8 +1,11 @@
 # Portraits d'Augure
 
-Aucune clé d'API de génération d'images n'était disponible à la création du jeu. Les cartes
-utilisent donc des silhouettes de remplacement (`static/portraits/remplacement/`).
-Voici un prompt par portrait, à coller tel quel dans le générateur de votre choix.
+Le paquet actuel contient 60 portraits cinématographiques originaux, un par carte, au format
+WebP optimisé pour mobile (256 × 384). Les quatre couleurs sont rouge, bleu, vert et or.
+Les quatre Oracles sont des mages vêtus d'ivoire, les quatre Follets des fous en noir et blanc.
+Les anciens portraits génériques sont conservés comme secours.
+
+Les prompts ci-dessous documentent l'univers et permettent de produire des alternatives.
 
 ## Installer une image
 
@@ -19,7 +22,7 @@ Depuis un téléphone : ouvrez le dépôt sur github.com dans le navigateur, ent
 Cadrage : gardez le visage dans le tiers supérieur et au centre. Les coins haut gauche et bas
 droit sont couverts par la valeur, et le visage sert aussi de médaillon rond.
 
-## Les 6 premiers portraits
+## Prompts de référence des peuples
 
 ### `braises.jpg` : les Braises, forgerons (rouge)
 
@@ -39,11 +42,11 @@ droit sont couverts par la valeur, et le visage sert aussi de médaillon rond.
 
 ### `oracle.jpg` : l'Oracle
 
-> Portrait photoréaliste, image de film, format vertical 2:3. Une devineresse adulte sans âge apparent, environ quarante-cinq ans, personnage fictif, yeux d'un violet pâle presque lumineux grands ouverts vers l'objectif, voile translucide lilas tombant du front aux épaules, fin diadème d'argent orné d'un œil gravé. Halo circulaire de lumière blanche violacée derrière la tête, poussière d'étoiles en suspension, obscurité tout autour. Contre-jour intense, visage éclairé doucement de face, atmosphère solennelle. Objectif 85 mm, faible profondeur de champ, texture de peau naturelle, grain de pellicule léger, palette lilas, argent et noir. Cadrage buste, visage centré dans le tiers supérieur, fond sombre dans les coins. Univers fantasy original, sans texte, sans logo, sans cadre, sans filigrane.
+> Portrait cinématographique photoréaliste vertical 2:3. Mage adulte fictif en robe et capuche d'ivoire, regard solennel, cristal lumineux ou sceptre, halo blanc argenté comme une étoile derrière le visage. Palette blanche, platine et gris clair, détails réalistes de peau, textile et métal, une seule figure centrée, aucun cadre ni texte.
 
 ### `follet.jpg` : le Follet
 
-> Portrait photoréaliste, image de film, format vertical 2:3. Un esprit farceur d'apparence humaine et adulte, homme mince d'une trentaine d'années, personnage fictif, sourire en coin, cheveux clairs dressés comme une flamme par le vent, peau légèrement opalescente. Veste élimée gris vert aux boutons dépareillés. Il tient entre ses mains, à hauteur de poitrine, une petite flamme turquoise flottante, principale source de lumière. Marais la nuit, brume, roseaux flous, autres lueurs au loin. Lumière turquoise venant du bas, ombres profondes. Objectif 85 mm, faible profondeur de champ, texture de peau naturelle, grain de pellicule léger, palette turquoise et noir. Cadrage buste, visage centré dans le tiers supérieur, fond sombre dans les coins. Univers fantasy original, sans texte, sans logo, sans cadre, sans filigrane.
+> Portrait cinématographique photoréaliste vertical 2:3. Bouffon adulte fictif, sourire malicieux, bonnet de fou à pointes et grelots, vêtement de velours à losanges noirs et gris, maquillage ou masque de théâtre. Palette noir, gris et blanc, fond sombre, aucune auréole ni sceptre, une seule figure centrée, aucun cadre ni texte.
 
 ## Pour aller plus loin
 

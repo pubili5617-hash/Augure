@@ -22,7 +22,7 @@
   <symbol id="i-R" viewBox="0 0 24 24"><path d="M12 1c1.5 4 6 4.5 8.5 3.5C20 8 21 10 23 11c-3 1-4 3-3.5 6-3-1.5-5-.5-6.3 1L13 23h-2l-.2-5c-1.3-1.5-3.3-2.5-6.3-1C5 14 4 12 1 11c2-1 3-3 2.5-6.5C6 5.5 10.5 5 12 1zm0 5.5L11 15h2z"/></symbol>
   <symbol id="i-A" viewBox="0 0 24 24"><path d="M12 0l2.3 7L20 4l-3 5.7 7 2.3-7 2.3L20 20l-5.7-3L12 24l-2.3-7L4 20l3-5.7L0 12l7-2.3L4 4l5.7 3z"/></symbol>
   <symbol id="i-O" viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.5 9 .5 12c2 3 6 7 11.5 7s9.5-4 11.5-7C21.5 9 17.5 5 12 5zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 0h2v3h-2zM11 21h2v3h-2z"/></symbol>
-  <symbol id="i-F" viewBox="0 0 24 24"><path d="M9 1c6 2 10 6 10 11.5A7 7 0 0 1 12 20c-3.5 0-6-2.3-6-5.3C6 12 8 10 10.5 10c2 0 3.5 1.4 3.5 3.2 0 1.5-1 2.6-2.4 2.8.8-2.5-3-2.6-3 .2 0 1 1.2 1.9 3 1.9 2.8 0 4.7-2.2 4.7-5.3C16.3 8 12.5 5 9 1zM4 21c5 3 11 3 16 0-3 4-13 4-16 0z"/></symbol>
+  <symbol id="i-F" viewBox="0 0 24 24"><path d="M3 16C3 8 6 4 11 8c0-5 5-6 7-2 2 3 2 6 1 10H3zM4 17h15l-2 4H6zM17.5 3a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM2 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM22 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></symbol>
   <symbol id="i-son" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM16 8c2 2 2 6 0 8M18.5 5c4 4 4 10 0 14" class="trait"/></symbol>
   <symbol id="i-muet" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM16.5 9l5.5 6M22 9l-5.5 6" class="trait"/></symbol>
   <symbol id="i-scores" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4" class="trait"/></symbol>
@@ -60,7 +60,7 @@
       </section>
     </div>
   </form>
-  <button class="lien" data-ouvre="regles">Règles du jeu</button>
+  <div class="liens-accueil"><button class="lien" data-ouvre="collection">Voir les 60 cartes</button><button class="lien" data-ouvre="regles">Règles du jeu</button></div>
 </main>
 
 <main id="salon" class="ecran" hidden>
@@ -103,10 +103,15 @@
 <div id="alerte" role="status" aria-live="polite"></div>
 <div id="reseau" role="status" hidden>Reconnexion en cours…</div>
 
+<dialog id="collection" aria-labelledby="collection-titre">
+  <h2 id="collection-titre">Les 60 cartes</h2>
+  <div class="defile" id="collection-corps"></div>
+  <form method="dialog"><button class="btn fort">Fermer</button></form>
+</dialog>
 <dialog id="regles">
   <h2>Règles du jeu</h2>
   <div class="defile">
-    <p>Soixante cartes : quatre peuples numérotés de 1 à 13, quatre Oracles et quatre Follets. À la manche 1 on reçoit une carte, à la manche 2 deux cartes, et ainsi de suite.</p>
+    <p>Soixante cartes : quatre peuples numérotés de 1 à 13, quatre Oracles (mages) et quatre Follets (fous). À la manche 1 on reçoit une carte, à la manche 2 deux cartes, et ainsi de suite.</p>
     <h3>L'atout</h3>
     <p>La carte retournée donne l'atout. Si c'est un Follet, il n'y en a pas. Si c'est un Oracle, le donneur choisit. La dernière manche se joue sans atout.</p>
     <h3>L'annonce</h3>
