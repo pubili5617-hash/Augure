@@ -24,7 +24,10 @@ let invite = (location.pathname.match(/^\/s\/([a-z]{4})$/i) || [])[1]?.toUpperCa
 
 // ---------------------------------------------------------------- écrans
 function ecran(nom) {
-  if (nom !== 'accueil') intro.fermer();
+  if (nom !== 'accueil') {
+    intro.fermer();
+    for (const id of ['solo-configuration', 'amis-configuration']) $(id).close();
+  }
   for (const id of ['accueil', 'salon', 'jeu']) $(id).hidden = id !== nom;
   if (nom !== 'jeu') { $('vol').replaceChildren(); $('bilan').close(); }
 }
@@ -88,15 +91,19 @@ function entrer(m) {
 }
 let mission = null, retourHistoire = false;
 histoire.init(n => { mission = n; entrer({t:'solo',bots:n.bots,rounds:n.rounds}); });
-$('btn-solo').onclick = () => { mission=null; entrer({ t: 'solo', bots: soloBots, rounds: soloManches }); };
-$('btn-creer').onclick = () => entrer({ t: 'create' });
+$('btn-solo').onclick = () => { mission=null; $('solo-configuration').close(); entrer({ t: 'solo', bots: soloBots, rounds: soloManches }); };
+$('btn-creer').onclick = () => { mission=null; $('amis-configuration').close(); entrer({ t: 'create' }); };
+$('code').oninput = () => { $('code-erreur').hidden = true; };
 $('btn-rejoindre-invite').onclick = () => entrer({ t: 'join', code: invite });
 $('form-accueil').onsubmit = e => {
   e.preventDefault();
   if (invite) return entrer({ t: 'join', code: invite });
   const code = $('code').value.trim();
   if (document.activeElement === $('nom') && !code) return $('nom').blur();
-  if (code.length !== 4) { alerte('Le code compte 4 lettres.'); return $('code').focus(); }
+  if (!$('amis-configuration').open) return;
+  if (!/^[a-z]{4}$/i.test(code)) { $('code-erreur').hidden = false; return $('code').focus(); }
+  mission = null;
+  $('amis-configuration').close();
   entrer({ t: 'join', code });
 };
 
@@ -616,6 +623,7 @@ document.addEventListener('click', e => {
   reveiller();
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.dataset.ferme) $(b.dataset.ferme).close();
   if (b.dataset.ouvre) { if (b.dataset.ouvre === 'scores') feuille(); if (b.dataset.ouvre === 'collection') collection(); $(b.dataset.ouvre).showModal(); }
   if (b.dataset.action === 'quitter') {
     if (!etat?.game || etat.game.phase === 'game_end') return void quitter();
@@ -657,7 +665,7 @@ function surStatut(ouvert) {
   await chargerPortraits();
   $('eventail').replaceChildren(...['F1', 'B13', 'M12', 'R11', 'A13', 'O1'].map((c, i) => {
     const k = carte(c);
-    k.style.setProperty('--a', `${(i - 2.5) * 12}deg`);
+    k.style.setProperty('--a', `${(i - 2.5) * 11}deg`);
     return k;
   }));
   const s = siege.lire();
@@ -667,3 +675,4 @@ function surStatut(ouvert) {
   else { accueil(); if (!invite) intro.ouvrir(); }
   demarrer(recevoir, surStatut);
 })();
+

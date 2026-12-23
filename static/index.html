@@ -10,7 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta property="og:title" content="Augure">
 <meta property="og:description" content="Annoncez vos plis, puis tenez parole. On vous attend à la table.">
-<link rel="icon" href="/static/icone.svg" type="image/svg+xml">
+<link rel="icon" href="/static/accueil/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/static/accueil/apple-touch-icon.png">
 <link rel="manifest" href="/static/manifest.webmanifest">
 <link rel="preload" href="/static/fonts/grenze-gotisch-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css">
@@ -60,47 +61,84 @@
   <div class="intro-progres" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 </section>
 <main id="accueil" class="ecran" hidden>
-  <div class="eventail" id="eventail" aria-hidden="true"></div>
-  <h1>Augure</h1>
-  <p class="accroche">Annoncez vos plis. Tenez parole.</p>
+  <header class="accueil-hero">
+    <button class="rond btn-son accueil-son" type="button" aria-label="Couper le son"><svg><use href="#i-son"/></svg></button>
+    <div class="eventail" id="eventail" aria-hidden="true"></div>
+    <div class="accueil-marque">
+      <img src="/static/accueil/icone-192.png" alt="" width="44" height="44">
+      <h1>Augure</h1>
+    </div>
+    <p class="accroche">Annoncez vos plis. Tenez parole.</p>
+  </header>
   <form id="form-accueil" autocomplete="off">
-    <p id="invitation" class="invitation" hidden></p>
+    <div class="accueil-profil">
     <div class="profil">
       <button id="photo-choisir" class="photo-bouton" type="button" aria-label="Ajouter une photo de profil">
         <img id="photo-apercu" alt="" hidden><svg id="photo-icone" viewBox="0 0 24 24" class="trait" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v12H4z"/><circle cx="12" cy="14" r="3"/></svg>
         <span class="photo-plus" aria-hidden="true">+</span>
       </button>
       <div class="profil-champs">
-        <label for="nom">Votre nom</label>
+        <label for="nom">Votre pseudo</label>
         <input id="nom" maxlength="14" placeholder="Voyageur" autocomplete="nickname" enterkeyhint="done">
         <div class="photo-actions"><button type="button" id="photo-texte" class="lien">Ajouter une photo</button><button type="button" id="photo-retirer" class="lien" hidden>Retirer</button></div>
       </div>
       <input id="photo-fichier" type="file" accept="image/*" hidden>
     </div>
     <p id="photo-note" class="photo-note" hidden>Photo visible par les joueurs de votre salon.</p>
-    <button class="btn fort" id="btn-rejoindre-invite" type="button" hidden>Rejoindre la table</button>
-    <div id="choix"><section class="bloc"><h2>La Prophétie des quatre couronnes</h2><button class="btn fort" id="btn-histoire" type="button">✦ Mode histoire</button></section>
-      <section class="bloc">
-        <div class="ligne"><h2>Solo</h2>
-          <div class="compteur" id="compteur-solo" role="group" aria-label="Nombre de bots">
-            <button type="button" data-pas="-1" aria-label="Un bot de moins">−</button>
-            <output id="solo-bots">3 bots</output>
-            <button type="button" data-pas="1" aria-label="Un bot de plus">+</button>
-          </div></div>
-        <div class="ligne reglage-manches"><label for="solo-manches">Nombre de manches</label><select id="solo-manches"></select></div>
-        <button class="btn fort" id="btn-solo" type="button">Jouer contre les bots</button>
-      </section>
-      <section class="bloc">
-        <h2>Entre amis</h2>
-        <button class="btn" id="btn-creer" type="button">Ouvrir un salon</button>
-        <div class="rejoindre">
-          <input id="code" maxlength="4" placeholder="CODE" aria-label="Code du salon" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
-          <button class="btn" id="btn-rejoindre" type="submit">Rejoindre</button>
-        </div>
-      </section>
     </div>
+    <p id="invitation" class="invitation" hidden></p>
+    <button class="btn fort" id="btn-rejoindre-invite" type="button" hidden>Rejoindre la table</button>
+    <div id="choix" class="accueil-modes">
+      <button class="mode mode-histoire" id="btn-histoire" type="button">
+        <span class="mode-contenu">
+          <span class="mode-type">✦ Mode histoire</span>
+          <strong>La Prophétie des<br>quatre couronnes</strong>
+          <span class="mode-description">Explorer Eldoria</span>
+        </span>
+        <span class="mode-fleche" aria-hidden="true">→</span>
+      </button>
+      <div class="accueil-parties">
+        <button class="mode mode-solo" type="button" data-ouvre="solo-configuration">
+          <span class="mode-contenu"><span class="mode-type">Partie rapide</span><strong>Solo</strong><span class="mode-description">2 à 5 bots</span></span>
+          <span class="mode-fleche" aria-hidden="true">→</span>
+        </button>
+        <button class="mode mode-amis" type="button" data-ouvre="amis-configuration">
+          <span class="mode-contenu"><span class="mode-type">Multijoueur</span><strong>Entre amis</strong><span class="mode-description">Créer ou rejoindre</span></span>
+          <span class="mode-fleche" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+    <dialog id="solo-configuration" class="accueil-dialog" aria-labelledby="solo-titre">
+      <div class="accueil-dialog-tete"><h2 id="solo-titre">Partie solo</h2><button type="button" class="rond fermer-mode" data-ferme="solo-configuration" aria-label="Fermer">×</button></div>
+      <p>Choisissez vos adversaires et la durée de la partie.</p>
+      <div class="ligne"><span>Adversaires</span>
+        <div class="compteur" id="compteur-solo" role="group" aria-label="Nombre de bots">
+          <button type="button" data-pas="-1" aria-label="Un bot de moins">−</button>
+          <output id="solo-bots">3 bots</output>
+          <button type="button" data-pas="1" aria-label="Un bot de plus">+</button>
+        </div>
+      </div>
+      <div class="ligne reglage-manches"><label for="solo-manches">Nombre de manches</label><select id="solo-manches"></select></div>
+      <button class="btn fort" id="btn-solo" type="button">Jouer contre les bots</button>
+    </dialog>
+    <dialog id="amis-configuration" class="accueil-dialog" aria-labelledby="amis-titre">
+      <div class="accueil-dialog-tete"><h2 id="amis-titre">Entre amis</h2><button type="button" class="rond fermer-mode" data-ferme="amis-configuration" aria-label="Fermer">×</button></div>
+      <p>Invitez vos amis à votre table ou rejoignez leur salon.</p>
+      <button class="btn fort" id="btn-creer" type="button">Ouvrir un salon</button>
+      <div class="accueil-dialog-separe"><span>ou rejoindre un salon</span></div>
+      <label for="code">Code du salon</label>
+      <div class="rejoindre">
+        <input id="code" maxlength="4" placeholder="CODE" aria-label="Code du salon" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+        <button class="btn" id="btn-rejoindre" type="submit">Rejoindre</button>
+      </div>
+      <p id="code-erreur" class="code-erreur" role="alert" hidden>Le code compte 4 lettres.</p>
+    </dialog>
   </form>
-  <div class="liens-accueil"><button class="lien" data-ouvre="collection">Voir les 60 cartes</button><button class="lien" data-ouvre="regles">Règles du jeu</button><button class="lien" id="intro-revoir" type="button">Revoir l’intro</button></div>
+  <nav class="liens-accueil" aria-label="Informations sur Augure">
+    <button class="lien" type="button" data-ouvre="collection"><svg aria-hidden="true" viewBox="0 0 24 24" class="trait"><rect x="7" y="3" width="13" height="18" rx="2"/><path d="M4 5 2 17a2 2 0 0 0 2 2M13.5 8v8M10 12h7"/></svg><span>Collection</span></button>
+    <button class="lien" type="button" data-ouvre="regles"><svg aria-hidden="true" viewBox="0 0 24 24" class="trait"><path d="M12 5C8 2 4 3 2 4v15c4-2 7-1 10 1 3-2 6-3 10-1V4c-2-1-6-2-10 1zm0 0v15"/></svg><span>Règles</span></button>
+    <button class="lien" id="intro-revoir" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" class="trait"><path d="m9 5 11 7-11 7z"/></svg><span>Cinématique</span></button>
+  </nav>
 </main>
 
 <main id="salon" class="ecran" hidden>
@@ -184,3 +222,4 @@
 <script type="module" src="/static/js/app.js"></script>
 </body>
 </html>
+
