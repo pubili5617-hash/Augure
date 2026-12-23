@@ -55,16 +55,11 @@ def game_with(trump_kind, dealer=1):
 def test_atout_retourne():
     g = game_with("suit")
     assert g.trump == g.trump_card[0] and (g.phase, g.turn) == ("bid", 2)
-    g = game_with("F")
-    assert g.trump is None and g.phase == "bid"
-    g = game_with("O")
-    assert (g.phase, g.turn, g.trump) == ("choose_trump", 1, None)
-    with pytest.raises(RuleError):
-        g.choose_trump(2, "M")
-    with pytest.raises(RuleError):
-        g.choose_trump(1, "")
-    g.choose_trump(1, "M")
-    assert (g.phase, g.turn, g.trump) == ("bid", 2, "M")
+    for kind in "FO":
+        g = game_with(kind)
+        assert g.trump_card[0] == kind
+        assert (g.phase, g.turn, g.trump) == ("bid", 2, None)
+        assert g.blind
 
 
 def test_ordre_et_refus():
@@ -114,13 +109,11 @@ def test_parties_simulees(n):
             assert len(set(dealt)) == n * number and g.trump_card not in dealt
             if number == g.rounds:
                 assert g.trump_card is None and g.trump is None
-            if g.phase == "choose_trump":
-                seen.add("oracle")
-                assert g.turn == dealer
-                bots.act(g, dealer, rng)
-            elif g.trump_card and g.trump_card[0] == "F":
-                seen.add("follet")
+            if g.trump_card and not is_suit(g.trump_card):
+                seen.add("oracle" if g.trump_card[0] == "O" else "follet")
                 assert g.trump is None
+            elif g.trump_card:
+                assert g.trump == g.trump_card[0]
             for k in range(1, n + 1):
                 assert g.phase == "bid" and g.turn == (dealer + k) % n
                 bots.act(g, g.turn, rng)
@@ -169,8 +162,6 @@ def test_bot_meilleur_que_le_hasard():
                 g.advance()
             elif g.turn == 0:
                 bots.act(g, 0, rng)
-            elif g.phase == "choose_trump":
-                g.choose_trump(g.turn, rng.choice(SUITS))
             elif g.phase == "bid":
                 allowed = g.legal_bids(g.turn)
                 small = [b for b in allowed if b <= max(1, g.round // 3)]
@@ -238,8 +229,6 @@ def test_moteur_refuse_hors_couleur_apres_speciale(premiere):
 def test_derniere_annonce_interdite(n, number, earlier, forbidden):
     g = Game(n, random.Random(7), dealer=0)
     g._deal(number)
-    if g.phase == "choose_trump":
-        g.choose_trump(0, "B")
     for p, count in enumerate(earlier, 1):
         assert g.legal_bids(p) == list(range(number + 1))
         g.bid(p, count)
@@ -252,16 +241,15 @@ def test_derniere_annonce_interdite(n, number, earlier, forbidden):
     assert g.phase == "play" and sum(g.bids) != number
 
 
-@pytest.mark.parametrize("phase", ["choose_trump", "bid"])
-def test_bot_ne_connait_pas_sa_carte_cachee(phase):
+@pytest.mark.parametrize("trump_card", ["O4", "F4", "M1"])
+def test_bot_ne_connait_pas_sa_carte_cachee(trump_card):
     import copy
     g = Game(4, random.Random(12), dealer=0)
     g.hands = [["B1"], ["M13"], ["R1"], ["F1"]]
-    g.trump_card = "O4" if phase == "choose_trump" else "M1"
-    g.trump = None if phase == "choose_trump" else "M"
-    g.phase, g.turn = phase, 0
-    if phase == "bid":
-        g.bids = [None, 0, 0, 0]
+    g.trump_card = trump_card
+    g.trump = trump_card[0] if is_suit(trump_card) else None
+    g.phase, g.turn = "bid", 0
+    g.bids = [None, 0, 0, 0]
     variant = copy.deepcopy(g)
     variant.hands[0] = ["O1"]
     assert g.blind and g.visible_cards(0) == [None, "M13", "R1", "F1"]
@@ -270,3 +258,28 @@ def test_bot_ne_connait_pas_sa_carte_cachee(phase):
     bots.act(g, 0, random.Random(5))
     bots.act(variant, 0, random.Random(5))
     assert g.trump == variant.trump and g.bids == variant.bids
+
+@pytest.mark.parametrize("kind", ["O", "F"])
+def test_sans_atout_couleur_change_a_chaque_pli(kind):
+    g = game_with(kind, dealer=3)
+    # Deux plis, chacun avec une couleur demandée différente.
+    g.round = 2
+    g.hands = [["M2", "B12"], ["M5", "B3"], ["R13", "A13"], ["F1", "B8"]]
+    for p in (0, 1, 2, 3):
+        g.bid(p, 0)
+    g.play(0, "M2")
+    assert led_suit(g.table()) == "M"
+    with pytest.raises(RuleError, match="suivre"):
+        g.play(1, "B3")
+    g.play(1, "M5")
+    g.play(2, "R13")  # défausse, même plus forte : ne remporte pas le pli
+    g.play(3, "F1")
+    assert g.winner == 1
+    g.advance()
+    assert g.turn == 1 and led_suit(g.table()) is None and g.trump is None
+    g.play(1, "B3")
+    assert led_suit(g.table()) == "B"
+    g.play(2, "A13")
+    g.play(3, "B8")
+    g.play(0, "B12")
+    assert g.winner == 0

@@ -47,8 +47,6 @@ def play_on(ws, stop):
             continue
         elif g["phase"] == "bid":
             ws.send_json({"t": "bid", "v": g["legalBids"][0]})
-        elif g["phase"] == "choose_trump":
-            ws.send_json({"t": "trump", "v": "B"})
         elif g["phase"] == "play":
             ws.send_json({"t": "play", "v": g["legal"][0]})
         else:
@@ -231,7 +229,7 @@ def test_salon_manches_personnalisees(client):
 
 
 def test_annonce_interdite_websocket(client):
-    # Trois humains, aucun bot ; une seule manche pour éviter un choix d'atout.
+    # Trois humains, aucun bot ; une seule manche, donc sans atout fixe.
     with client.websocket_connect("/ws") as a, client.websocket_connect("/ws") as b, client.websocket_connect("/ws") as c:
         a.send_json({"t": "create", "name": "A"})
         code = until(a, kind("seat"))["code"]
@@ -272,20 +270,24 @@ def test_annonce_interdite_websocket(client):
             assert revealed["game"]["visibleCards"] == [None, None, None]
 
 
-def test_visibilite_reconnexion_et_atout():
+@pytest.mark.parametrize("kind", ["O", "F"])
+def test_visibilite_reconnexion_et_atout(kind):
     import random
     from app.rules import Game
     room = rooms.Room("TEST", solo=False)
     for i in range(4):
         room.add_human(str(i))
-    g = room.game = Game(4, random.Random(1), dealer=0)
-    g.phase = "choose_trump"
-    g.turn = g.dealer
+    g = room.game = next(g for seed in range(1000)
+                         if (g := Game(4, random.Random(seed), dealer=0)).trump_card[0] == kind)
+    assert g.phase == "bid" and g.turn == 1 and g.trump is None
     for p in range(4):
         view = room.view(p)["game"]
         assert view["blind"] and view["hand"] == []
+        assert view["trump"] is None and view["trumpCard"][0] == kind
         assert view["visibleCards"] == [None if p == i else g.hands[i][0] for i in range(4)]
-    g.choose_trump(0, "B")
+    with pytest.raises(main.RuleError, match="aucun atout fixe"):
+        room.act(room.seats[0], "trump", "B")
+    assert g.trump is None and g.phase == "bid"
     assert room.view(0)["game"]["blind"]
     g._deal(2)
     for p in range(4):

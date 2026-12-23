@@ -1,4 +1,4 @@
-import { COULEURS, PEUPLES, carte, chargerPortraits, dos, icone, nomCarte, portrait, portraitSiege } from './cartes.js';
+import { COULEURS, PEUPLES, carte, chargerPortraits, dos, icone, nomCarte, portraitSiege } from './cartes.js';
 import { alerte, arrive, banniere, calme, eclat, pause, vole } from './effets.js';
 import { demarrer, envoyer, reprendre, siege } from './reseau.js';
 import { basculer, estMuet, reveiller, son } from './sons.js';
@@ -167,7 +167,6 @@ function joueur(s, i) {
 function consigne(s) {
   const g = s.game, moi = g.turn === s.you, qui = s.players[g.turn]?.name;
   if (g.phase === 'trick_end') return [g.winner === s.you ? 'Vous remportez le pli' : `${s.players[g.winner].name} remporte le pli`, g.winner === s.you];
-  if (g.phase === 'choose_trump') return moi ? ["Choisissez l'atout", true] : [`${qui} choisit l'atout…`];
   if (g.phase === 'bid') return moi ? ['À vous d\'annoncer', true] : [`${qui} annonce…`];
   if (g.phase !== 'play') return [''];
   if (!moi) return [s.players[g.turn].on ? `${qui} joue…` : `${qui} est déconnecté…`];
@@ -181,9 +180,9 @@ function dessinerAtout(g) {
   const z = $('atout');
   z.replaceChildren();
   if (g.trumpCard) z.append(carte(g.trumpCard));
-  const t = el('div', 'txt', 'Atout'), b = el('b', g.trump ? `c-${g.trump}` : '');
+  const t = el('div', 'txt', 'Atout fixe'), b = el('b', g.trump ? `c-${g.trump}` : '');
   if (g.trump) { b.innerHTML = icone(g.trump); b.append(PEUPLES[g.trump].nom); b.style.color = 'var(--c)'; }
-  else b.textContent = g.phase === 'choose_trump' ? 'à choisir' : 'aucun';
+  else b.textContent = 'aucun';
   t.append(b);
   z.append(t);
 }
@@ -217,17 +216,6 @@ function dessinerCentre(s, avant) {
     }
     if (moi && s.you === g.dealer && !autorisees.has(g.round - total) && total <= g.round) {
       p.append(el('p', 'annonce-interdite', `${g.round - total} interdit : le total des annonces ne peut pas égaler ${g.round}.`));
-    }
-    return z.replaceChildren(p);
-  }
-  if (moi && g.phase === 'choose_trump') {
-    const p = el('div', 'panneau'), n = el('div', 'peuples');
-    p.append(el('h2', '', "L'Oracle vous laisse le choix"), el('p', '', g.blind ? 'Choisissez l’atout sans voir votre carte.' : "Quel peuple sera l'atout ?"), n);
-    for (const c of COULEURS) {
-      const b = el('button', `c-${c}`);
-      b.append(Object.assign(new Image(), { src: portrait(PEUPLES[c].fichier), alt: '' }), PEUPLES[c].nom);
-      b.onclick = () => envoyer({ t: 'trump', v: c }) || alerte('Reconnexion en cours…');
-      n.append(b);
     }
     return z.replaceChildren(p);
   }
@@ -501,7 +489,6 @@ function signaler(s, avant) {
     navigator.vibrate?.(25);
   }
   if (g.phase === 'trick_end' && a && a.phase !== 'trick_end') setTimeout(() => son(g.winner === s.you ? 'pli' : 'pliAutre'), 600);
-  if (a && a.phase === 'choose_trump' && g.phase === 'bid') banniere(`Atout : ${PEUPLES[g.trump].nom}`, `choisi par ${g.dealer === s.you ? 'vous' : s.players[g.dealer].name}`, 1500);
 }
 
 function recevoirEtat(s) {
@@ -513,7 +500,7 @@ function recevoirEtat(s) {
   const entree = $('jeu').hidden;
   if (entree) { ecran('jeu'); $('main').replaceChildren(); $('centre').replaceChildren(); }
   const g = s.game, neuve = !avant?.game || avant.game.round !== g.round;
-  const debut = ['bid', 'choose_trump'].includes(g.phase) && g.bids.every(b => b == null);
+  const debut = g.phase === 'bid' && g.bids.every(b => b == null);
   if (neuve && debut && !reprise) {
     if ($('bilan').open) $('bilan').close();
     return void distribuer(s);

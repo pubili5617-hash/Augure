@@ -216,7 +216,7 @@ class Room:
         elif kind == "play":
             self.game.play(p, arg)
         else:
-            self.game.choose_trump(p, arg)
+            raise RuleError("L’atout est fixé par la carte retournée. Oracle ou Follet : aucun atout fixe.")
         self.changed()
 
     def _host_only(self, seat: Seat) -> None:

@@ -69,7 +69,7 @@ def sort_hand(hand: list[str]) -> list[str]:
 
 
 class Game:
-    """Phases : choose_trump → bid → play ⇄ trick_end → round_end → … → game_end."""
+    """Phases : bid → play ⇄ trick_end → round_end → … → game_end."""
 
     def __init__(self, n: int, rng: random.Random | None = None, dealer: int | None = None,
                  rounds: int | None = None):
@@ -98,15 +98,14 @@ class Game:
         self.winner: int | None = None
         self.turn: int | None = self.left(self.dealer)
         self.phase = "bid"
-        if self.trump_card and self.trump_card[0] == "O":
-            self.phase, self.turn = "choose_trump", self.dealer
-        elif self.trump_card and is_suit(self.trump_card):
+        # Oracle ou Follet retourné : aucun atout fixe pour cette manche.
+        if self.trump_card and is_suit(self.trump_card):
             self.trump = self.trump_card[0]
 
     @property
     def blind(self) -> bool:
         """Première manche : carte personnelle cachée jusqu'à la fin des annonces."""
-        return self.round == 1 and self.phase in ("choose_trump", "bid")
+        return self.round == 1 and self.phase == "bid"
 
     def visible_cards(self, p: int) -> list[str | None]:
         """Pendant la manche à l'aveugle, seules les cartes des autres sont visibles."""
@@ -120,13 +119,6 @@ class Game:
             raise RuleError("Ce n'est pas le moment.")
         if self.turn != p:
             raise RuleError("Ce n'est pas votre tour.")
-
-    def choose_trump(self, p: int, suit: str) -> None:
-        self._expect(p, "choose_trump")
-        if not isinstance(suit, str) or len(suit) != 1 or suit not in SUITS:
-            raise RuleError("Atout inconnu.")
-        self.trump = suit
-        self.phase, self.turn = "bid", self.left(self.dealer)
 
     def legal_bids(self, p: int) -> list[int]:
         """Le dernier annonceur ne peut pas égaler le nombre de plis de la manche."""

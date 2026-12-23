@@ -29,10 +29,6 @@ def _strengths(hand: list[str], trump: str | None, n: int) -> dict[str, float]:
     return {c: strength(c, trump, n, len(hand), lens.get(c[0], 1)) for c in hand}
 
 
-def pick_trump(hand: list[str]) -> str:
-    return max(SUITS, key=lambda s: sum(4 + value(c) for c in hand if c[0] == s))
-
-
 def pick_bid(hand: list[str], trump: str | None, n: int, rng: random.Random) -> int:
     # Correction mesurée en simulation : plus on est nombreux, plus un pli échappe.
     expected = sum(_strengths(hand, trump, n).values()) - 0.17 * (n - 3) ** 0.5 * min(len(hand), 6) ** 0.5
@@ -89,11 +85,7 @@ def pick_card(hand: list[str], table: list[str], trump: str | None, n: int, need
 
 def act(game: Game, p: int, rng: random.Random) -> None:
     """Joue le coup attendu du joueur p."""
-    if game.phase == "choose_trump":
-        suit = (max(SUITS, key=lambda s: blind_win_probability(game, p, s))
-                if game.blind else pick_trump(game.hands[p]))
-        game.choose_trump(p, suit)
-    elif game.phase == "bid":
+    if game.phase == "bid":
         # En manche 1, comparer l'espérance des annonces 0 et 1 (barème du jeu).
         preferred = (int(blind_win_probability(game, p, game.trump) >= 3 / 7)
                      if game.blind else pick_bid(game.hands[p], game.trump, game.n, rng))
