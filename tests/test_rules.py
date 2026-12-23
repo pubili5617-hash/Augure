@@ -4,7 +4,7 @@ import pytest
 
 from app import bots
 from app.rules import (DECK, Game, RuleError, SUITS, is_suit, legal_cards,
-                       score, value, winning_index)
+                       score, value, winning_index, led_suit)
 
 
 def test_paquet():
@@ -32,7 +32,9 @@ def test_gagnant_du_pli(cards, trump, expected):
     (["A9"], ["B5", "M3", "O1", "F1"]),         # ne peut pas suivre
     (["F2", "M9"], ["M3", "O1", "F1"]),         # Follet ouvre
     (["F2"], ["B5", "M3", "O1", "F1"]),
-    (["O2", "B9"], ["B5", "M3", "O1", "F1"]),   # Oracle ouvre : libre
+    (["O2", "B9"], ["B5", "O1", "F1"]),         # Oracle ouvre : suivre B
+    (["O2"], ["B5", "M3", "O1", "F1"]),         # pas encore de couleur
+    (["O2", "F2", "M9"], ["M3", "O1", "F1"]),   # plusieurs spéciales
     (["F2", "O2", "M9"], ["M3", "O1", "F1"]),   # Follet ouvre : 1re couleur
 ])
 def test_cartes_jouables(table, expected):
@@ -173,3 +175,52 @@ def test_bot_meilleur_que_le_hasard():
                 g.play(g.turn, rng.choice(g.legal(g.turn)))
         wins += g.scores[0] == max(g.scores)
     assert wins > 160
+
+
+@pytest.mark.parametrize("premiere", ["O1", "F1"])
+def test_couleur_apres_speciale_et_coupe_facultative(premiere):
+    assert led_suit([premiere]) is None
+    assert led_suit([premiere, "F2", "O2", "M5"]) == "M"
+    assert legal_cards(["M2", "B13", "R4"], [premiere, "M5"]) == ["M2"]
+    assert legal_cards(["B1", "R13"], [premiere, "M13"]) == ["B1", "R13"]
+    assert winning_index(["M13", "B1", "R13"], "B") == 1
+    assert winning_index(["M13", "B1", "R13"], None) == 0
+    assert winning_index(["O1", "M13", "B1"], "B") == 0
+
+
+@pytest.mark.parametrize("n,rounds", [(3, 1), (4, 5), (5, 6), (6, 10)])
+def test_parties_courtes(n, rounds):
+    for seed in range(10):
+        rng = random.Random(seed)
+        g = Game(n, rng, rounds=rounds)
+        assert g.rounds == rounds
+        while g.phase != "game_end":
+            if g.round == rounds:
+                assert g.trump_card is None and g.trump is None
+            if g.phase in ("trick_end", "round_end"):
+                g.advance()
+            else:
+                bots.act(g, g.turn, rng)
+        assert g.round == rounds and len(g.history) == rounds
+        assert [h["round"] for h in g.history] == list(range(1, rounds + 1))
+
+
+@pytest.mark.parametrize("bad", [0, -1, 11, 100, True, 2.5, "5", []])
+def test_nombre_manches_invalide(bad):
+    with pytest.raises(RuleError):
+        Game(6, rounds=bad)
+
+
+@pytest.mark.parametrize("premiere", ["O1", "F1"])
+def test_moteur_refuse_hors_couleur_apres_speciale(premiere):
+    g = Game(4, rounds=2)
+    g.phase, g.turn, g.trump = "play", 0, "B"
+    g.hands = [[premiere, "R1"], ["M13", "R2"], ["M1", "B13"], ["B1", "R13"]]
+    g.play(0, premiere)
+    g.play(1, "M13")
+    with pytest.raises(RuleError, match="suivre"):
+        g.play(2, "B13")
+    g.play(2, "M1")
+    assert g.legal(3) == ["B1", "R13"]
+    g.play(3, "B1")
+    assert g.winner == (0 if premiere == "O1" else 3)

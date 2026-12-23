@@ -1,4 +1,4 @@
-import { COULEURS, PEUPLES, carte, chargerPortraits, dos, estCouleur, icone, nomCarte, portrait, portraitSiege } from './cartes.js';
+import { COULEURS, PEUPLES, carte, chargerPortraits, dos, icone, nomCarte, portrait, portraitSiege } from './cartes.js';
 import { alerte, arrive, banniere, calme, eclat, pause, vole } from './effets.js';
 import { demarrer, envoyer, reprendre, siege } from './reseau.js';
 import { basculer, estMuet, reveiller, son } from './sons.js';
@@ -35,10 +35,34 @@ function accueil() {
 }
 
 let soloBots = Math.min(5, Math.max(2, +localStorage.getItem('augure.bots') || 3));
+const manchesMemorisees = Number(localStorage.getItem('augure.manches'));
+let soloManches = Number.isInteger(manchesMemorisees) && manchesMemorisees > 0 ? manchesMemorisees : null;
+const maxManches = joueurs => Math.floor(60 / Math.max(3, joueurs));
+const choixManches = select => select.value === 'max' ? null : Number(select.value);
+function optionsManches(select, maximum, nombre) {
+  const valeur = nombre == null ? 'max' : String(Math.min(Math.max(1, nombre), maximum));
+  if (select.dataset.maximum !== String(maximum)) {
+    const options = [new Option(`Toutes (${maximum})`, 'max')];
+    for (let i = 1; i <= maximum; i++) options.push(new Option(String(i), String(i)));
+    select.replaceChildren(...options);
+    select.dataset.maximum = maximum;
+  }
+  select.value = valeur;
+}
+$('solo-manches').onchange = e => {
+  soloManches = choixManches(e.target);
+  localStorage.setItem('augure.manches', soloManches ?? '');
+};
 function compteurSolo() {
   $('solo-bots').textContent = `${soloBots} bots`;
   const [moins, plus] = $('compteur-solo').querySelectorAll('button');
   moins.disabled = soloBots <= 2; plus.disabled = soloBots >= 5;
+  const maximum = maxManches(soloBots + 1);
+  if (soloManches != null) {
+    soloManches = Math.min(soloManches, maximum);
+    localStorage.setItem('augure.manches', soloManches);
+  }
+  optionsManches($('solo-manches'), maximum, soloManches);
 }
 $('compteur-solo').onclick = e => {
   const pas = +e.target.dataset?.pas;
@@ -57,7 +81,7 @@ function entrer(m) {
   reprise = false;
   if (!envoyer({ ...m, name: nom() }, true)) alerte('Connexion au serveur…');
 }
-$('btn-solo').onclick = () => entrer({ t: 'solo', bots: soloBots });
+$('btn-solo').onclick = () => entrer({ t: 'solo', bots: soloBots, rounds: soloManches });
 $('btn-creer').onclick = () => entrer({ t: 'create' });
 $('btn-rejoindre-invite').onclick = () => entrer({ t: 'join', code: invite });
 $('form-accueil').onsubmit = e => {
@@ -88,12 +112,17 @@ function salon(s) {
   const [moins, plus] = $('compteur-salon').querySelectorAll('button');
   moins.disabled = s.bots <= 0; plus.disabled = total >= 6;
   $('btn-lancer').disabled = total < 3;
-  $('salon-note').textContent = !hote ? "L'hôte lancera la partie." : total < 3 ? 'Il faut au moins 3 joueurs, bots compris.' : `${total} joueurs, ${60 / total} manches.`;
+  const maximum = s.maxRounds ?? maxManches(total), manches = s.rounds ?? maximum;
+  optionsManches($('salon-manches'), maximum, s.rounds);
+  $('salon-manches').disabled = !hote;
+  const duree = `${total} joueurs · ${manches} manche${manches === 1 ? '' : 's'}.`;
+  $('salon-note').textContent = !hote ? `L’hôte lancera la partie. ${duree}` : total < 3 ? 'Il faut au moins 3 joueurs, bots compris.' : duree;
 }
 $('compteur-salon').onclick = e => {
   const pas = +e.target.dataset?.pas;
   if (pas && etat) envoyer({ t: 'bots', count: etat.bots + pas });
 };
+$('salon-manches').onchange = e => { if (etat && etat.you === etat.host) envoyer({ t: 'rounds', count: choixManches(e.target) }); };
 $('btn-lancer').onclick = () => envoyer({ t: 'start' });
 $('btn-partager').onclick = async () => {
   const url = `${location.origin}/s/${etat.code}`;
@@ -129,8 +158,6 @@ function joueur(s, i) {
   return d;
 }
 
-const demandee = trick => !trick.length || trick[0][1][0] === 'O' ? null : trick.find(([, c]) => estCouleur(c))?.[1][0] || null;
-
 function consigne(s) {
   const g = s.game, moi = g.turn === s.you, qui = s.players[g.turn]?.name;
   if (g.phase === 'trick_end') return [g.winner === s.you ? 'Vous remportez le pli' : `${s.players[g.winner].name} remporte le pli`, g.winner === s.you];
@@ -139,8 +166,9 @@ function consigne(s) {
   if (g.phase !== 'play') return [''];
   if (!moi) return [s.players[g.turn].on ? `${qui} joue…` : `${qui} est déconnecté…`];
   if (choisie && g.legal.includes(choisie)) return ['Touchez encore pour jouer', true];
-  const d = demandee(g.trick);
-  return [d && g.legal.length < g.hand.length ? `Suivez les ${PEUPLES[d].nom}` : 'À vous de jouer', true];
+  const d = g.ledSuit;
+  if (d) return [g.hand.some(c => c[0] === d) ? `Suivez les ${PEUPLES[d].nom}` : 'Couleur absente : jeu libre', true];
+  return ['À vous de jouer', true];
 }
 
 function dessinerAtout(g) {
@@ -152,6 +180,17 @@ function dessinerAtout(g) {
   else b.textContent = g.phase === 'choose_trump' ? 'à choisir' : 'aucun';
   t.append(b);
   z.append(t);
+}
+
+function dessinerDemandee(g) {
+  const z = $('demandee');
+  z.hidden = !['play', 'trick_end'].includes(g.phase);
+  z.replaceChildren();
+  if (z.hidden) return;
+  const d = g.ledSuit, b = el('b', d ? `c-${d}` : '');
+  if (d) { b.innerHTML = icone(d); b.append(PEUPLES[d].nom); b.style.color = 'var(--c)'; }
+  else b.textContent = 'à définir';
+  z.append(el('div', '', 'Couleur demandée'), b);
 }
 
 function dessinerCentre(s, avant) {
@@ -280,7 +319,7 @@ function toucher(c) {
     const k = $('main').querySelector(`[data-c="${c}"]`);
     k.classList.remove('non'); void k.offsetWidth; k.classList.add('non');
     choisie = null;
-    alerte(`Il faut suivre les ${PEUPLES[demandee(g.trick)].nom}.`);
+    alerte(`Il faut suivre les ${PEUPLES[g.ledSuit].nom}.`);
   } else if (choisie === c) {
     if (monTour) { if (!envoyer({ t: 'play', v: c })) alerte('Reconnexion en cours…'); return; }
     choisie = null;
@@ -304,6 +343,7 @@ function dessiner(s, avant) {
   dessinerMain(s);
   dessinerMoi(s);
   dessinerAtout(g);
+  dessinerDemandee(g);
   dessinerCentre(s, avant);
 }
 
@@ -356,7 +396,7 @@ async function distribuer(s) {
       scene.remove();
       if (cible) arrive(cible, de, { duree: 380 });
     } else {
-      banniere('Dernière manche', 'Toutes les cartes sont données, sans atout');
+      banniere('Dernière manche', 'Cette manche se joue sans atout');
       await pause(1100);
     }
   }

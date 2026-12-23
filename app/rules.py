@@ -27,9 +27,7 @@ def value(card: str) -> int:
 
 
 def led_suit(cards: list[str]) -> str | None:
-    """Couleur demandée par les cartes déjà posées, ou None si le jeu est libre."""
-    if not cards or cards[0][0] == "O":
-        return None
+    """La première carte de couleur fixe la couleur, même après un Oracle ou un Follet."""
     return next((c[0] for c in cards if is_suit(c)), None)
 
 
@@ -52,6 +50,16 @@ def winning_index(cards: list[str], trump: str | None) -> int:
     return 0  # que des Follets
 
 
+def round_count(n: int, rounds: int | None = None) -> int:
+    """Nombre choisi de manches, limité par les 60 cartes disponibles."""
+    maximum = len(DECK) // n
+    if rounds is None:
+        return maximum
+    if type(rounds) is not int or not 1 <= rounds <= maximum:
+        raise RuleError(f"Choisissez de 1 à {maximum} manches.")
+    return rounds
+
+
 def score(bid: int, won: int) -> int:
     return 20 + 10 * won if bid == won else -10 * abs(bid - won)
 
@@ -63,12 +71,13 @@ def sort_hand(hand: list[str]) -> list[str]:
 class Game:
     """Phases : choose_trump → bid → play ⇄ trick_end → round_end → … → game_end."""
 
-    def __init__(self, n: int, rng: random.Random | None = None, dealer: int | None = None):
+    def __init__(self, n: int, rng: random.Random | None = None, dealer: int | None = None,
+                 rounds: int | None = None):
         if not MIN_PLAYERS <= n <= MAX_PLAYERS:
             raise RuleError("Il faut de 3 à 6 joueurs.")
         self.n = n
         self.rng = rng or random.Random()
-        self.rounds = len(DECK) // n
+        self.rounds = round_count(n, rounds)
         self.scores = [0] * n
         self.history: list[dict] = []
         self.dealer = self.rng.randrange(n) if dealer is None else dealer

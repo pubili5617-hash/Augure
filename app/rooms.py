@@ -10,7 +10,7 @@ import time
 from dataclasses import dataclass, field
 
 from . import bots
-from .rules import MAX_PLAYERS, MIN_PLAYERS, Game, RuleError
+from .rules import MAX_PLAYERS, MIN_PLAYERS, Game, RuleError, led_suit, round_count
 
 log = logging.getLogger("augure")
 
@@ -71,6 +71,7 @@ class Room:
         self.code, self.solo = code, solo
         self.seats: list[Seat] = []
         self.bots = 0
+        self.rounds: int | None = None  # None = toutes les manches possibles
         self.host: Seat | None = None
         self.game: Game | None = None
         self.ready: set[int] = set()
@@ -100,6 +101,7 @@ class Room:
         self.seats.append(seat)
         self.host = self.host or seat
         self.bots = min(self.bots, MAX_PLAYERS - len(self.seats))
+        self._clamp_rounds()
         return seat
 
     def attach(self, seat: Seat, conn: Conn) -> None:
@@ -147,11 +149,30 @@ class Room:
         return True
 
     # -- actions des joueurs ---------------------------------------------------
+    @property
+    def max_rounds(self) -> int:
+        total = len(self.seats) + (0 if self.game else self.bots)
+        return round_count(max(MIN_PLAYERS, total))
+
+    def _clamp_rounds(self) -> None:
+        if self.rounds is not None:
+            self.rounds = min(self.rounds, self.max_rounds)
+
+    def set_rounds(self, seat: Seat, count) -> None:
+        self._host_only(seat)
+        if self.game:
+            raise RuleError("Impossible maintenant.")
+        if count is not None and (type(count) is not int or not 1 <= count <= self.max_rounds):
+            raise RuleError(f"Choisissez de 1 à {self.max_rounds} manches.")
+        self.rounds = count
+        self.changed()
+
     def set_bots(self, seat: Seat, count) -> None:
         self._host_only(seat)
         if self.game or type(count) is not int:
             raise RuleError("Impossible maintenant.")
         self.bots = max(0, min(count, MAX_PLAYERS - len(self.seats)))
+        self._clamp_rounds()
         self.changed()
 
     def start(self, seat: Seat) -> None:
@@ -161,10 +182,11 @@ class Room:
         total = len(self.seats) + self.bots
         if not MIN_PLAYERS <= total <= MAX_PLAYERS:
             raise RuleError("Il faut de 3 à 6 joueurs : ajoutez des bots.")
+        self._clamp_rounds()
         names = self.rng.sample(BOT_NAMES, len(BOT_NAMES))
         for name in names[:self.bots]:
             self.seats.append(Seat(self.unique_name(name), is_bot=True))
-        self.game = Game(total, self.rng)
+        self.game = Game(total, self.rng, rounds=self.rounds)
         self.ready.clear()
         self.fresh_deal = True
         self.task = asyncio.create_task(self._run())
@@ -270,7 +292,7 @@ class Room:
         out = {
             "t": "state", "code": self.code, "solo": self.solo, "you": me,
             "host": self.seats.index(self.host) if self.host in self.seats else None,
-            "bots": self.bots,
+            "bots": self.bots, "rounds": self.rounds, "maxRounds": self.max_rounds,
             "players": [
                 {"name": s.name, "bot": not s.human, "on": s.is_bot or s.left or bool(s.conn)}
                 for s in self.seats
@@ -282,7 +304,7 @@ class Room:
                 "round": g.round, "rounds": g.rounds, "phase": g.phase, "dealer": g.dealer,
                 "turn": g.turn, "hand": g.hands[me], "legal": g.legal(me),
                 "counts": [len(h) for h in g.hands], "trumpCard": g.trump_card,
-                "trump": g.trump, "trick": g.trick, "winner": g.winner, "bids": g.bids,
+                "trump": g.trump, "ledSuit": led_suit(g.table()), "trick": g.trick, "winner": g.winner, "bids": g.bids,
                 "won": g.won, "scores": g.scores, "history": g.history,
                 "ready": sorted(self.ready),
             }

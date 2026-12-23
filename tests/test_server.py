@@ -162,3 +162,45 @@ def test_depart_et_menage(client):
         until(b, kind("left"))
         main.lobby.sweep()
         assert code not in main.lobby.rooms
+
+
+def test_solo_manches_personnalisees(client):
+    with client.websocket_connect("/ws") as ws:
+        for bad in (0, 21, True, "5"):
+            ws.send_json({"t": "solo", "bots": 2, "rounds": bad})
+            assert "manches" in until(ws, kind("error"))["msg"]
+        ws.send_json({"t": "solo", "bots": 2, "rounds": 3})
+        s = play_on(ws, lambda s: s["game"]["phase"] == "game_end")
+        assert s["game"]["round"] == s["game"]["rounds"] == 3
+        assert len(s["game"]["history"]) == 3
+        assert s["game"]["trumpCard"] is None
+        ws.send_json({"t": "again"})
+        s = until(ws, lambda m: m["t"] == "state" and m["game"] and m["game"]["round"] == 1)
+        assert s["game"]["rounds"] == 3
+
+
+def test_salon_manches_personnalisees(client):
+    with client.websocket_connect("/ws") as host, client.websocket_connect("/ws") as guest:
+        host.send_json({"t": "create", "name": "Ada"})
+        code = until(host, kind("seat"))["code"]
+        guest.send_json({"t": "join", "code": code, "name": "Bo"})
+        until(guest, kind("state"))
+        guest.send_json({"t": "rounds", "count": 5})
+        assert "hôte" in until(guest, kind("error"))["msg"]
+        host.send_json({"t": "rounds", "count": 20})
+        s = until(guest, lambda m: m["t"] == "state" and m["rounds"] == 20)
+        assert s["maxRounds"] == 20
+        host.send_json({"t": "bots", "count": 4})
+        s = until(guest, lambda m: m["t"] == "state" and m["rounds"] == 10)
+        assert s["maxRounds"] == 10
+        host.send_json({"t": "rounds", "count": 11})
+        assert "manches" in until(host, kind("error"))["msg"]
+        host.send_json({"t": "rounds", "count": None})
+        until(guest, lambda m: m["t"] == "state" and m["rounds"] is None)
+        host.send_json({"t": "rounds", "count": 5})
+        until(guest, lambda m: m["t"] == "state" and m["rounds"] == 5)
+        host.send_json({"t": "start"})
+        s = until(guest, lambda m: m["t"] == "state" and m["game"])
+        assert s["game"]["rounds"] == 5 and len(s["players"]) == 6
+        host.send_json({"t": "rounds", "count": 2})
+        assert "Impossible" in until(host, kind("error"))["msg"]

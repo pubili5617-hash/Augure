@@ -48,6 +48,7 @@
             <output id="solo-bots">3 bots</output>
             <button type="button" data-pas="1" aria-label="Un bot de plus">+</button>
           </div></div>
+        <div class="ligne reglage-manches"><label for="solo-manches">Nombre de manches</label><select id="solo-manches"></select></div>
         <button class="btn fort" id="btn-solo" type="button">Jouer contre les bots</button>
       </section>
       <section class="bloc">
@@ -76,6 +77,7 @@
       <button type="button" data-pas="1" aria-label="Un bot de plus">+</button>
     </div>
   </div>
+  <div class="ligne reglage-manches" id="salon-manches-reglage"><label for="salon-manches">Nombre de manches</label><select id="salon-manches"></select></div>
   <button class="btn fort" id="btn-lancer">Lancer la partie</button>
   <p class="note" id="salon-note"></p>
   <button class="lien" data-action="quitter">Quitter le salon</button>
@@ -91,6 +93,7 @@
   <section id="rivaux" aria-label="Adversaires"></section>
   <section id="table">
     <div id="atout"></div>
+    <div id="demandee" hidden></div>
     <div id="centre"></div>
   </section>
   <section id="moi"></section>
@@ -111,15 +114,15 @@
 <dialog id="regles">
   <h2>Règles du jeu</h2>
   <div class="defile">
-    <p>Soixante cartes : quatre peuples numérotés de 1 à 13, quatre Oracles (mages) et quatre Follets (fous). À la manche 1 on reçoit une carte, à la manche 2 deux cartes, et ainsi de suite.</p>
+    <p>Soixante cartes : quatre peuples numérotés de 1 à 13, quatre Oracles (mages) et quatre Follets (fous). Choisissez le nombre de manches avant de jouer (de 1 au maximum permis par le nombre de joueurs). À la manche 1 on reçoit une carte, à la manche 2 deux cartes, et ainsi de suite.</p>
     <h3>L'atout</h3>
     <p>La carte retournée donne l'atout. Si c'est un Follet, il n'y en a pas. Si c'est un Oracle, le donneur choisit. La dernière manche se joue sans atout.</p>
     <h3>L'annonce</h3>
     <p>Chacun annonce combien de plis il compte gagner, en commençant à gauche du donneur.</p>
     <h3>Le jeu</h3>
-    <p>Suivez la couleur demandée si vous le pouvez. Les Oracles et les Follets se jouent à tout moment. Si un Follet ouvre, la première carte de couleur fixe la couleur. Si un Oracle ouvre, chacun joue ce qu'il veut.</p>
+    <p>La première carte de couleur fixe la couleur demandée, même si un Oracle ou un Follet a ouvert le pli. Vous devez suivre cette couleur si vous l’avez. Les Oracles et les Follets restent jouables à tout moment. Si vous n’avez pas la couleur demandée, vous pouvez jouer un atout ou vous défausser librement, sans obligation de couper.</p>
     <h3>Qui gagne le pli ?</h3>
-    <p>Le premier Oracle. Sinon le plus fort atout. Sinon la plus forte carte de la couleur demandée. S'il n'y a que des Follets, le premier l'emporte.</p>
+    <p>Le premier Oracle. Sinon le plus fort atout, même face à une carte de la couleur demandée plus élevée. Sinon la plus forte carte de la couleur demandée. S'il n'y a que des Follets, le premier l'emporte.</p>
     <h3>Les points</h3>
     <p>Annonce tenue : 20 points, plus 10 par pli gagné. Annonce ratée : 10 points perdus par pli d'écart.</p>
   </div>
