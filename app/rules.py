@@ -119,10 +119,19 @@ class Game:
         self.trump = suit
         self.phase, self.turn = "bid", self.left(self.dealer)
 
+    def legal_bids(self, p: int) -> list[int]:
+        """Le dernier annonceur ne peut pas égaler le nombre de plis de la manche."""
+        if self.phase != "bid" or self.turn != p:
+            return []
+        forbidden = self.round - sum(b for b in self.bids if b is not None) if p == self.dealer else None
+        return [b for b in range(self.round + 1) if b != forbidden]
+
     def bid(self, p: int, count: int) -> None:
         self._expect(p, "bid")
         if type(count) is not int or not 0 <= count <= self.round:
             raise RuleError("Annonce impossible.")
+        if count not in self.legal_bids(p):
+            raise RuleError("Dernière annonce : la somme doit être différente du nombre de plis.")
         self.bids[p] = count
         self.turn = self.left(p)
         if p == self.dealer:

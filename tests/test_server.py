@@ -46,7 +46,7 @@ def play_on(ws, stop):
         elif g["turn"] != me:
             continue
         elif g["phase"] == "bid":
-            ws.send_json({"t": "bid", "v": 0})
+            ws.send_json({"t": "bid", "v": g["legalBids"][0]})
         elif g["phase"] == "choose_trump":
             ws.send_json({"t": "trump", "v": "B"})
         elif g["phase"] == "play":
@@ -204,3 +204,31 @@ def test_salon_manches_personnalisees(client):
         assert s["game"]["rounds"] == 5 and len(s["players"]) == 6
         host.send_json({"t": "rounds", "count": 2})
         assert "Impossible" in until(host, kind("error"))["msg"]
+
+
+def test_annonce_interdite_websocket(client):
+    # Trois humains, aucun bot ; une seule manche pour éviter un choix d'atout.
+    with client.websocket_connect("/ws") as a, client.websocket_connect("/ws") as b, client.websocket_connect("/ws") as c:
+        a.send_json({"t": "create", "name": "A"})
+        code = until(a, kind("seat"))["code"]
+        for ws, name in [(b, "B"), (c, "C")]:
+            ws.send_json({"t": "join", "code": code, "name": name})
+            until(ws, kind("seat"))
+        a.send_json({"t": "rounds", "count": 1})
+        a.send_json({"t": "start"})
+        sockets = [a, b, c]
+        state = until(a, lambda m: m["t"] == "state" and m["game"])
+        dealer = state["game"]["dealer"]
+        for p, val in [((dealer + 1) % 3, 1), ((dealer + 2) % 3, 0)]:
+            ws = sockets[p]
+            s = state if p == 0 and state["game"]["turn"] == p else until(ws, lambda m: m["t"] == "state" and m["game"] and m["game"]["turn"] == p)
+            assert s["game"]["legalBids"] == [0, 1]
+            ws.send_json({"t": "bid", "v": val})
+        ws = sockets[dealer]
+        s = until(ws, lambda m: m["t"] == "state" and m["game"] and m["game"]["turn"] == dealer)
+        assert s["game"]["legalBids"] == [1]
+        ws.send_json({"t": "bid", "v": 0})
+        assert "Dernière annonce" in until(ws, kind("error"))["msg"]
+        ws.send_json({"t": "bid", "v": 1})
+        s = until(ws, lambda m: m["t"] == "state" and m["game"] and m["game"]["phase"] == "play")
+        assert sum(s["game"]["bids"]) == 2

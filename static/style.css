@@ -128,7 +128,9 @@ input::placeholder{color:#7d88a0}
 .panneau p{color:var(--brume);margin:.1rem 0 .6rem}
 .nombres{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem}
 .nombres button{width:46px;height:46px;border-radius:50%;border:1px solid #55617d;background:var(--nuit2);font-weight:700;font-size:1.2rem;font-variant-numeric:lining-nums}
-.nombres button:active{background:var(--lune);color:var(--encre)}
+.nombres button:disabled{opacity:.42;cursor:not-allowed;text-decoration:line-through}
+.panneau .annonce-interdite{color:var(--lune);font-size:.92rem;margin:.5rem 0 0}
+.nombres button:not(:disabled):active{background:var(--lune);color:var(--encre)}
 .serre button{width:44px;height:44px}
 .serre{gap:.25rem}
 .peuples{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}

@@ -79,7 +79,10 @@ def act(game: Game, p: int, rng: random.Random) -> None:
     if game.phase == "choose_trump":
         game.choose_trump(p, pick_trump(hand))
     elif game.phase == "bid":
-        game.bid(p, pick_bid(hand, game.trump, game.n, rng))
+        preferred = pick_bid(hand, game.trump, game.n, rng)
+        allowed = game.legal_bids(p)
+        # Si l'annonce préférée est interdite, choisir l'alternative la plus proche.
+        game.bid(p, min(allowed, key=lambda count: abs(count - preferred)))
     elif game.phase == "play":
         need = game.bids[p] - game.won[p]
         game.play(p, pick_card(hand, game.table(), game.trump, game.n, need))

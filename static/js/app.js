@@ -201,10 +201,16 @@ function dessinerCentre(s, avant) {
     p.dataset.r = `b${g.round}`;
     p.append(el('h2', '', 'Combien de plis ?'),
       el('p', '', faits.length ? `Déjà annoncés : ${faits.reduce((a, b) => a + b, 0)} pour ${g.round} à prendre` : 'Vous annoncez en premier'), n);
+    const autorisees = new Set(g.legalBids), total = faits.reduce((a, b) => a + b, 0);
     for (let i = 0; i <= g.round; i++) {
       const b = el('button', '', i);
+      b.disabled = !autorisees.has(i);
+      if (b.disabled) b.setAttribute('aria-label', `${i} plis — annonce interdite`);
       b.onclick = () => { son('touche'); envoyer({ t: 'bid', v: i }) || alerte('Reconnexion en cours…'); };
       n.append(b);
+    }
+    if (moi && s.you === g.dealer && !autorisees.has(g.round - total) && total <= g.round) {
+      p.append(el('p', 'annonce-interdite', `${g.round - total} interdit : le total des annonces ne peut pas égaler ${g.round}.`));
     }
     return z.replaceChildren(p);
   }

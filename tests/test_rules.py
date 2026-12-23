@@ -124,6 +124,7 @@ def test_parties_simulees(n):
             for k in range(1, n + 1):
                 assert g.phase == "bid" and g.turn == (dealer + k) % n
                 bots.act(g, g.turn, rng)
+            assert sum(g.bids) != number
             leader, played = (dealer + 1) % n, []
             for _ in range(number):
                 for k in range(n):
@@ -139,6 +140,7 @@ def test_parties_simulees(n):
             assert sorted(played) == sorted(dealt)
             h = g.history[-1]
             assert sum(h["won"]) == number
+            assert any(b != w for b, w in zip(h["bids"], h["won"]))
             for p in range(n):
                 ok = h["bids"][p] == h["won"][p]
                 hits += ok
@@ -170,7 +172,9 @@ def test_bot_meilleur_que_le_hasard():
             elif g.phase == "choose_trump":
                 g.choose_trump(g.turn, rng.choice(SUITS))
             elif g.phase == "bid":
-                g.bid(g.turn, rng.randint(0, max(1, g.round // 3)))
+                allowed = g.legal_bids(g.turn)
+                small = [b for b in allowed if b <= max(1, g.round // 3)]
+                g.bid(g.turn, rng.choice(small or allowed))
             else:
                 g.play(g.turn, rng.choice(g.legal(g.turn)))
         wins += g.scores[0] == max(g.scores)
@@ -224,3 +228,25 @@ def test_moteur_refuse_hors_couleur_apres_speciale(premiere):
     assert g.legal(3) == ["B1", "R13"]
     g.play(3, "B1")
     assert g.winner == (0 if premiere == "O1" else 3)
+
+
+@pytest.mark.parametrize("n,number,earlier,forbidden", [
+    (3, 1, [1, 0], 0), (3, 1, [0, 0], 1),
+    (4, 5, [1, 2, 0], 2), (6, 3, [0, 1, 1, 1, 0], 0),
+    (4, 5, [2, 3, 2], None),  # total déjà supérieur : tous les choix sont permis
+])
+def test_derniere_annonce_interdite(n, number, earlier, forbidden):
+    g = Game(n, random.Random(7), dealer=0)
+    g._deal(number)
+    if g.phase == "choose_trump":
+        g.choose_trump(0, "B")
+    for p, count in enumerate(earlier, 1):
+        assert g.legal_bids(p) == list(range(number + 1))
+        g.bid(p, count)
+    assert g.legal_bids(0) == [i for i in range(number + 1) if i != forbidden]
+    if forbidden is not None:
+        with pytest.raises(RuleError, match="Dernière annonce"):
+            g.bid(0, forbidden)
+        assert g.turn == 0 and g.bids[0] is None
+    g.bid(0, g.legal_bids(0)[0])
+    assert g.phase == "play" and sum(g.bids) != number
