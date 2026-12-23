@@ -1,8 +1,9 @@
 import { COULEURS, PEUPLES, carte, chargerPortraits, dos, icone, nomCarte, portrait, portraitSiege, roleCarte } from './cartes.js';
-import { alerte, arrive, banniere, calme, eclat, pause, vole } from './effets.js';
+import { alerte, arrive, banniere, calme, eclat, pause, retourner, vole } from './effets.js';
 import { demarrer, envoyer, reprendre, siege } from './reseau.js';
 import { basculer, estMuet, reveiller, son } from './sons.js';
 import { intro } from './intro.js';
+import { profil } from './profil.js';
 
 const $ = id => document.getElementById(id);
 const el = (balise, classe, texte) => {
@@ -79,9 +80,10 @@ const nom = () => {
   return n;
 };
 function entrer(m) {
+  if (profil.enCours) return alerte('Patientez pendant la préparation de votre photo.');
   siege.oublier();
   reprise = false;
-  if (!envoyer({ ...m, name: nom() }, true)) alerte('Connexion au serveur…');
+  if (!envoyer({ ...m, name: nom(), avatar: profil.photo }, true)) alerte('Connexion au serveur…');
 }
 $('btn-solo').onclick = () => entrer({ t: 'solo', bots: soloBots, rounds: soloManches });
 $('btn-creer').onclick = () => entrer({ t: 'create' });
@@ -102,7 +104,7 @@ function salon(s) {
   $('salon-code').textContent = s.code;
   $('salon-sieges').replaceChildren(...s.players.map((p, i) => {
     const li = el('li', p.on ? '' : 'absent');
-    li.append(el('span', '', p.name), el('small', '', !p.on ? 'déconnecté' : i === s.host ? (i === s.you ? 'vous, hôte' : 'hôte') : i === s.you ? 'vous' : ''));
+    li.append(avatarJoueur(p, i, 'avatar-salon'), el('span', '', p.name), el('small', '', !p.on ? 'déconnecté' : i === s.host ? (i === s.you ? 'vous, hôte' : 'hôte') : i === s.you ? 'vous' : ''));
     return li;
   }), ...Array.from({ length: s.bots }, () => {
     const li = el('li');
@@ -138,6 +140,15 @@ $('btn-partager').onclick = async () => {
 // ---------------------------------------------------------------- partie
 const zone = p => (document.querySelector(`[data-p="${p}"] .medaillon`) || $('table')).getBoundingClientRect();
 
+function avatarJoueur(p, i, classe = '') {
+  const img = new Image();
+  img.className = classe;
+  img.alt = '';
+  const fallback = portraitSiege(i);
+  if (p.avatar) img.onerror = () => { img.onerror = null; if (fallback) img.src = fallback; };
+  img.src = p.avatar || fallback;
+  return img;
+}
 function joueur(s, i) {
   const g = s.game, p = s.players[i], bid = g.bids[i], won = g.won[i];
   const d = el('div', 'joueur');
@@ -153,7 +164,7 @@ function joueur(s, i) {
     k.setAttribute('role', 'img');
     k.setAttribute('aria-label', `${p.name} : ${nomCarte(visible)}`);
     m.append(k);
-  } else if (portraitSiege(i)) m.append(Object.assign(new Image(), { src: portraitSiege(i), alt: '' }));
+  } else if (p.avatar || portraitSiege(i)) m.append(avatarJoueur(p, i));
   const plis = el('div', 'plis', bid == null ? '–' : `${won} / ${bid}`);
   plis.setAttribute('aria-label', bid == null ? "pas encore d'annonce" : `${won} plis gagnés sur ${bid} annoncés`);
   if (bid != null) plis.classList.add(won === bid ? 'juste' : won > bid ? 'trop' : 'reste');
@@ -232,7 +243,7 @@ function dessinerCentre(s, avant) {
     p.append(el('h2', '', 'Choisissez l’atout'), el('p', '', g.blind ? 'Votre carte reste cachée.' : 'Vous annoncez vos plis juste après.'), n);
     for (const c of COULEURS) {
       const b = el('button', `c-${c}`);
-      b.append(Object.assign(new Image(), { src: portrait(PEUPLES[c].fichier), alt: '' }), PEUPLES[c].nom);
+      b.append(Object.assign(new Image(), { src: portrait(PEUPLES[c].fichier), alt: '' }), el('span', '', PEUPLES[c].nom));
       b.onclick = () => envoyer({ t: 'trump', v: c }) || alerte('Reconnexion en cours…');
       n.append(b);
     }
@@ -395,7 +406,7 @@ function dessiner(s, avant) {
   dessinerMain(s);
   if (avant?.game?.blind && !g.blind && g.round === 1 && g.phase === 'play') {
     const corps = $('main').querySelector('.carte .corps');
-    if (corps && !calme) corps.animate([{ transform: 'rotateY(180deg)' }, { transform: 'none' }], { duration: 450, easing: 'ease-out' });
+    if (corps && !calme) retourner(corps, [{ transform: 'rotateY(180deg)' }, { transform: 'none' }], { duration: 450, easing: 'ease-out' });
     if (corps) son('retourne');
   }
   dessinerMoi(s);
@@ -427,7 +438,7 @@ async function distribuer(s) {
     await pause(tours * n * pas + 180);
     cartes.forEach((k, i) => {
       k.style.visibility = '';
-      k.querySelector('.corps')?.animate([{ transform: 'rotateY(180deg)' }, { transform: 'none' }], { duration: 380, delay: i * 18, easing: 'ease-out', fill: 'backwards' });
+      retourner(k.querySelector('.corps'), [{ transform: 'rotateY(180deg)' }, { transform: 'none' }], { duration: 380, delay: i * 18, easing: 'ease-out', fill: 'backwards' });
     });
     if (!g.blind) son('retourne');
     await pause(350);
@@ -442,7 +453,7 @@ async function distribuer(s) {
       scene.append(k);
       $('vol').append(scene);
       if (!calme) {
-        k.querySelector('.corps').animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: .15 }, { transform: 'none' }], { duration: 650, easing: 'ease-in-out' });
+        retourner(k.querySelector('.corps'), [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: .15 }, { transform: 'none' }], { duration: 650, easing: 'ease-in-out' });
         k.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: .5 }, { transform: 'none' }], { duration: 650 });
       }
       son('retourne');
@@ -575,7 +586,7 @@ function collection() {
   for (const k of [...COULEURS, 'O', 'F']) {
     const special = !COULEURS.includes(k), n = special ? 4 : 13;
     const groupe = el('section', `collection-groupe c-${k}`);
-    const h = el('h3', 'collection-titre', special ? (k === 'O' ? 'Oracles · mages' : 'Follets · fous') : `${PEUPLES[k].nom} · ${PEUPLES[k].univers}`);
+    const h = el('h3', 'collection-titre', special ? (k === 'O' ? 'Oracles · mages' : 'Fous · bouffons') : PEUPLES[k].nom);
     h.prepend(Object.assign(document.createElement('span'), { innerHTML: icone(k) }));
     const g = el('div', 'collection-grille');
     for (let v = 1; v <= n; v++) {

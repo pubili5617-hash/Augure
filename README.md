@@ -59,3 +59,7 @@ d'absence, un bot joue à la place de l'absent, qui reprend la main à son retou
 n'est connecté, la partie se met en pause, et disparaît au bout de 45 minutes.
 
 Polices Alegreya, Grenze Gotisch et Source Serif 4, sous licence SIL OFL (`static/fonts/`).
+
+Le joueur peut choisir une photo de profil à l'accueil : elle est recadrée et
+compressée localement, mémorisée sur l'appareil et partagée dans son salon seulement.
+Les photos ne sont pas archivées sur le serveur et disparaissent du siège au départ.

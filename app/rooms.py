@@ -56,6 +56,7 @@ class Conn:
 class Seat:
     name: str
     is_bot: bool = False
+    avatar: str | None = None
     token: str = field(default_factory=lambda: secrets.token_urlsafe(18))
     conn: Conn | None = None
     left: bool = False
@@ -92,12 +93,12 @@ class Room:
             name, k = f"{base} {k}", k + 1
         return name
 
-    def add_human(self, name: str) -> Seat:
+    def add_human(self, name: str, avatar: str | None = None) -> Seat:
         if self.game:
             raise RuleError("Cette partie a déjà commencé.")
         if len(self.seats) >= MAX_PLAYERS:
             raise RuleError("Ce salon est complet.")
-        seat = Seat(self.unique_name(name))
+        seat = Seat(self.unique_name(name), avatar=avatar)
         self.seats.append(seat)
         self.host = self.host or seat
         self.bots = min(self.bots, MAX_PLAYERS - len(self.seats))
@@ -119,6 +120,7 @@ class Room:
     def leave(self, seat: Seat) -> None:
         """Départ volontaire : en partie, un bot reprend définitivement le siège."""
         seat.conn, seat.left = None, True
+        seat.avatar = None
         if not self.game:
             self.seats.remove(seat)
         self._pick_host()
@@ -294,7 +296,8 @@ class Room:
             "host": self.seats.index(self.host) if self.host in self.seats else None,
             "bots": self.bots, "rounds": self.rounds, "maxRounds": self.max_rounds,
             "players": [
-                {"name": s.name, "bot": not s.human, "on": s.is_bot or s.left or bool(s.conn)}
+                {"name": s.name, "bot": not s.human, "on": s.is_bot or s.left or bool(s.conn),
+                 **({"avatar": s.avatar} if s.avatar and s.human else {})}
                 for s in self.seats
             ],
             "game": None,

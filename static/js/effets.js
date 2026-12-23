@@ -6,6 +6,14 @@ const DOUX = 'cubic-bezier(.2,.75,.25,1)';
 
 const centre = r => [r.left + r.width / 2, r.top + r.height / 2];
 
+/** Safari peut perdre une texture avec deux faces 3D permanentes. Garder la 3D uniquement pendant le retournement. */
+export function retourner(corps, images, options) {
+  if (!corps || calme) return;
+  corps.classList.add('retournement');
+  const animation = corps.animate(images, options);
+  animation.finished.catch(() => {}).then(() => corps.classList.remove('retournement'));
+}
+
 /** Fait partir el (déjà en place) depuis le rectangle donné ; face cachée si `retourne`. */
 export function arrive(el, depuis, { duree = 420, retourne = false, delai = 0 } = {}) {
   if (calme || !depuis) return;
@@ -15,7 +23,7 @@ export function arrive(el, depuis, { duree = 420, retourne = false, delai = 0 } 
   const e = Math.max(.25, Math.min(1.4, depuis.width / ici.width));
   const o = { duration: duree, delay: delai, easing: DOUX, fill: 'backwards' };
   el.animate([{ transform: `translate(${ax - bx}px,${ay - by}px) scale(${e}) rotate(${retourne ? -14 : 5}deg)` }, { transform: 'none' }], o);
-  if (retourne) el.querySelector('.corps').animate([{ transform: 'rotateY(180deg)' }, { transform: 'none' }], o);
+  if (retourne) retourner(el.querySelector('.corps'), [{ transform: 'rotateY(180deg)' }, { transform: 'none' }], o);
 }
 
 /** Envoie un élément (posé dans #vol) d'un point à un autre puis le retire. */

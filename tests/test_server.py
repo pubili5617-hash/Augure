@@ -321,3 +321,44 @@ def test_visibilite_reconnexion_et_atout(kind):
         view = room.view(p)["game"]
         assert not view["blind"] and view["hand"] == g.hands[p]
         assert view["visibleCards"] == [None] * 4
+
+
+def test_avatar_facultatif_partage_et_reconnexion(client):
+    import base64
+
+    from pathlib import Path
+    data = (Path(__file__).parent / "fixtures" / "avatar.jpg").read_bytes()
+    photo = "data:image/jpeg;base64," + base64.b64encode(data).decode()
+    assert 1000 < len(photo) < main.AVATAR_MAX
+    assert main.jpeg_dimensions(data) == (96, 96)
+    assert data.startswith(b"\xff\xd8\xff") and data.endswith(b"\xff\xd9")
+    with client.websocket_connect("/ws") as host:
+        host.send_json({"t": "create", "name": "Ada", "avatar": photo})
+        seat = until(host, kind("seat"))
+        assert until(host, kind("state"))["players"][0]["avatar"] == photo
+        with client.websocket_connect("/ws") as guest:
+            for invalide in ["https://example.com/image.jpg", "data:image/svg+xml;base64,AAAA", "data:image/jpeg;base64,AAAA", "data:image/jpeg;base64," + "A" * 14200]:
+                guest.send_json({"t": "join", "name": "Bo", "code": seat["code"], "avatar": invalide})
+                assert "Photo" in until(guest, kind("error"))["msg"]
+            guest.send_json({"t": "join", "name": "Bo", "code": seat["code"]})
+            s = until(guest, kind("state"))
+            assert s["players"][0]["avatar"] == photo
+            assert "avatar" not in s["players"][1]
+        with client.websocket_connect("/ws") as back:
+            back.send_json({"t": "resume", "code": seat["code"], "token": seat["token"]})
+            assert until(back, kind("state"))["players"][0]["avatar"] == photo
+            back.send_json({"t": "leave"})
+            until(back, kind("left"))
+
+
+def test_noms_et_compatibilite_cartes(client):
+    page = client.get("/").text
+    for peuple in ("Pirates", "Gobelins", "Aristocrates", "Clans du désert"):
+        assert f"<h2>{peuple}</h2>" in page
+    assert 'id="photo-fichier"' in page
+    portraits = client.get("/api/portraits").json()
+    for type_ in ("oracle", "follet"):
+        for i in range(1, 5):
+            r = client.get(portraits[f"{type_}-{i}-compat"])
+            assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+            assert r.content.startswith(b"\xff\xd8\xff")

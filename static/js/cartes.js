@@ -1,15 +1,15 @@
 // Fabrique des cartes et noms des peuples.
 export const PEUPLES = {
-  B: { nom: 'Braises', fichier: 'braises', univers: 'Clans du désert', roles: [
+  B: { nom: 'Clans du désert', fichier: 'braises', univers: 'Clans du désert', roles: [
     'Porteur d’eau', 'Palefrenier', 'Potière', 'Coureur', 'Conteur', 'Tisserand', 'Musicien', 'Guérisseur', 'Éclaireur', 'Caravanier', 'Gardien du feu', 'Protecteur', 'Cheffe de clan'] },
-  M: { nom: 'Marées', fichier: 'marees', univers: 'Pirates', roles: [
+  M: { nom: 'Pirates', fichier: 'marees', univers: 'Pirates', roles: [
     'Moussaillon', 'Vigie', 'Matelot', 'Coq', 'Charpentier', 'Canonnier', 'Navigatrice', 'Chirurgien', 'Bosco', 'Intendant', 'Sorcière', 'Seconde', 'Capitaine'] },
-  R: { nom: 'Ronces', fichier: 'ronces', univers: 'Gobelins', roles: [
+  R: { nom: 'Gobelins', fichier: 'ronces', univers: 'Gobelins', roles: [
     'Cueilleur', 'Gardien', 'Herboriste', 'Éclaireur', 'Piégeur', 'Fermier', 'Alchimiste', 'Barde', 'Dresseur', 'Veilleur', 'Chamane', 'Chasseuse', 'Roi gobelin'] },
-  A: { nom: 'Astres', fichier: 'astres', univers: 'Aristocrates', roles: [
+  A: { nom: 'Aristocrates', fichier: 'astres', univers: 'Aristocrates', roles: [
     'Page', 'Valet', 'Couturière', 'Marchand', 'Cuisinier', 'Élégante', 'Érudit', 'Musicien', 'Patricien', 'Comtesse', 'Marquis', 'Duchesse', 'Monarque'] },
   O: { nom: 'Oracle', fichier: 'oracle', etiquette: 'Oracle', roles: ['Le Sage', 'La Voyante', 'Le Mystique', 'Le Prophète'] },
-  F: { nom: 'Follet (fou)', fichier: 'follet', etiquette: 'Fou', roles: ['Le Farceur', 'Le Bouffon', 'L’Arlequine', 'Le Masqué'] },
+  F: { nom: 'Fou', fichier: 'follet', etiquette: 'Fou', roles: ['Le Farceur', 'Le Bouffon', 'L’Arlequine', 'Le Masqué'] },
 };
 export const roleCarte = c => PEUPLES[c[0]].roles[Number(c.slice(1)) - 1];
 export const COULEURS = ['B', 'M', 'R', 'A'];
@@ -17,27 +17,48 @@ const SIEGES = ['ronces', 'marees', 'astres', 'braises', 'follet', 'oracle'];
 
 let portraits = {};
 export async function chargerPortraits() {
-  try { portraits = await (await fetch('/api/portraits')).json(); } catch { /* cartes sans image */ }
+  try {
+    const reponse = await fetch('/api/portraits', { cache: 'no-store' });
+    if (reponse.ok) portraits = await reponse.json();
+    // Les huit figures spéciales sont préchargées en JPEG, y compris sur Safari.
+    for (const f of ['follet', 'oracle']) for (let i = 1; i <= 4; i++) {
+      const img = new Image();
+      img.src = portraits[`${f}-${i}-compat`] || portraits[`${f}-${i}`] || portraits[f];
+    }
+  } catch { /* les noms et symboles restent lisibles */ }
 }
 export const portrait = nom => portraits[`${nom}-1`] || portraits[nom] || '';
 export const portraitSiege = i => portrait(SIEGES[i % 6]);
 
 export const estCouleur = c => COULEURS.includes(c[0]);
-export const nomCarte = c => estCouleur(c) ? `${c.slice(1)} des ${PEUPLES[c[0]].nom}` : PEUPLES[c[0]].nom;
+export const nomCarte = c => estCouleur(c) ? `${c.slice(1)} — ${PEUPLES[c[0]].nom}` : PEUPLES[c[0]].nom;
 export const icone = id => `<svg aria-hidden="true"><use href="#i-${id}"/></svg>`;
 
 export function carte(c, balise = 'div', collection = false) {
   const el = document.createElement(balise), k = c[0], v = c.slice(1), f = PEUPLES[k].fichier;
   // Un portrait propre à une valeur (« braises-13 ») prime sur celui du peuple.
-  const src = portrait(`${f}-${v}`) || portrait(f);
+  const sources = [...new Set([!estCouleur(c) && portraits[`${f}-${v}-compat`], portraits[`${f}-${v}`], portraits[f]].filter(Boolean))];
   const etiquette = PEUPLES[k].etiquette || roleCarte(c);
   const coin = `<b>${estCouleur(c) ? v : k}</b>${icone(k)}`;
   el.className = `carte c-${k}`;
   el.dataset.c = c;
   el.setAttribute('aria-label', nomCarte(c));
   el.title = `${nomCarte(c)} · ${roleCarte(c)}`;
-  el.innerHTML = `<div class="corps"><div class="face">${src ? `<img src="${src}" alt="" decoding="async"${collection ? ' loading="lazy"' : ''}>` : ''}
-    <span class="coin">${coin}</span><span class="coin bas" aria-hidden="true">${coin}</span><span class="carte-nom">${etiquette}</span></div><div class="dos"></div></div>`;
+  el.innerHTML = `<div class="corps"><div class="face">
+    <span class="portrait-secours" aria-hidden="true">${icone(k)}</span><span class="coin">${coin}</span><span class="coin bas" aria-hidden="true">${coin}</span><span class="carte-nom">${etiquette}</span></div><div class="dos"></div></div>`;
+  if (sources.length) {
+    const image = new Image();
+    image.alt = '';
+    image.decoding = collection ? 'async' : 'auto';
+    if (collection) image.loading = 'lazy';
+    let index = 0;
+    image.onerror = () => {
+      if (++index < sources.length) image.src = sources[index];
+      else { image.remove(); el.classList.add('portrait-indisponible'); }
+    };
+    image.src = sources[0];
+    el.querySelector('.face').prepend(image);
+  } else el.classList.add('portrait-indisponible');
   return el;
 }
 export function dos() {

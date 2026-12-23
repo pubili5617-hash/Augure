@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import binascii
 import hashlib
 import json
 import unicodedata
@@ -83,7 +85,8 @@ async def portraits():
         # Le format le plus léger est lu en dernier, donc l'emporte.
         for f in sorted(files, key=lambda f: -IMAGE_TYPES.index(f.suffix.lower())):
             url = quote(f.relative_to(STATIC).as_posix())
-            found[plain(f.stem)] = f"/static/{url}?v={int(f.stat().st_mtime)}"
+            revision = hashlib.sha256(f.read_bytes()).hexdigest()[:16]
+            found[plain(f.stem)] = f"/static/{url}?v={revision}"
     return found
 
 
@@ -102,6 +105,54 @@ def clean_name(raw) -> str:
     text = raw if isinstance(raw, str) else ""
     text = "".join(c for c in text if not unicodedata.category(c).startswith("C"))
     return " ".join(text.split())[:14].strip() or "Voyageur"
+
+
+AVATAR_MAX = 14_000
+AVATAR_PREFIX = "data:image/jpeg;base64,"
+
+
+def jpeg_dimensions(data: bytes) -> tuple[int, int] | None:
+    """Lire les dimensions du segment JPEG SOF, sans décoder une image fournie."""
+    p = 2
+    while p + 4 <= len(data):
+        if data[p] != 0xff:
+            return None
+        while p < len(data) and data[p] == 0xff:
+            p += 1
+        if p >= len(data):
+            return None
+        marker = data[p]
+        p += 1
+        if marker in (0xd9, 0xda):
+            return None
+        if p + 2 > len(data):
+            return None
+        length = int.from_bytes(data[p:p + 2], "big")
+        if length < 2 or p + length > len(data):
+            return None
+        if marker in (0xc0, 0xc1, 0xc2) and length >= 8:
+            return (int.from_bytes(data[p + 3:p + 5], "big"),
+                    int.from_bytes(data[p + 5:p + 7], "big"))
+        p += length
+    return None
+
+
+def clean_avatar(raw) -> str | None:
+    """Uniquement une petite image JPEG ; jamais une URL externe ou du SVG."""
+    if raw is None or raw == "":
+        return None
+    if not isinstance(raw, str) or len(raw) > AVATAR_MAX or not raw.startswith(AVATAR_PREFIX):
+        raise RuleError("Photo de profil invalide.")
+    try:
+        data = base64.b64decode(raw[len(AVATAR_PREFIX):], validate=True)
+    except (ValueError, binascii.Error):
+        raise RuleError("Photo de profil invalide.") from None
+    if not data.startswith(b"\xff\xd8\xff") or not data.endswith(b"\xff\xd9"):
+        raise RuleError("Photo de profil invalide.")
+    dimensions = jpeg_dimensions(data)
+    if not dimensions or not all(1 <= n <= 256 for n in dimensions):
+        raise RuleError("Photo de profil invalide.")
+    return raw
 
 
 class Session:
@@ -133,20 +184,22 @@ class Session:
                 raise RuleError("Choisissez de 2 à 5 bots.")
             rounds = m.get("rounds")
             round_count(count + 1, rounds)  # valider avant de créer le salon
+            avatar = clean_avatar(m.get("avatar"))
             room = lobby.create(solo=True)
-            seat = room.add_human(clean_name(m.get("name")))
+            seat = room.add_human(clean_name(m.get("name")), avatar)
             room.bots = count
             room.rounds = rounds
             self.sit(room, seat)
             room.start(seat)
         elif t == "create":
+            avatar = clean_avatar(m.get("avatar"))
             room = lobby.create(solo=False)
-            self.sit(room, room.add_human(clean_name(m.get("name"))))
+            self.sit(room, room.add_human(clean_name(m.get("name")), avatar))
         elif t == "join":
             room = lobby.get(m.get("code"))
             if not room or room.solo:
                 raise RuleError("Aucun salon ne porte ce code.")
-            self.sit(room, room.add_human(clean_name(m.get("name"))))
+            self.sit(room, room.add_human(clean_name(m.get("name")), clean_avatar(m.get("avatar"))))
         elif t == "resume":
             found = lobby.find_seat(m.get("code"), m.get("token"))
             if found:
@@ -182,7 +235,9 @@ async def websocket(ws: WebSocket):
         while True:
             text = await ws.receive_text()
             try:
-                message = json.loads(text) if len(text) <= 1000 else None
+                message = json.loads(text) if len(text) <= AVATAR_MAX + 1000 else None
+                if isinstance(message, dict) and len(text) > 1000 and message.get("t") not in ("solo", "create", "join"):
+                    message = None
             except ValueError:
                 message = None
             if not isinstance(message, dict):

@@ -35,22 +35,22 @@
   <div class="intro-scene c-M" data-scene hidden>
     <img class="intro-decor" data-src="/static/intro/marees.webp" alt="">
     <img class="intro-heros" data-src="/static/portraits/marees-13.webp" alt="">
-    <div class="intro-texte"><span class="intro-symbole"><svg><use href="#i-M"/></svg></span><h2>Marées</h2><p>Les pirates règnent sur les mers.</p></div>
+    <div class="intro-texte"><span class="intro-symbole"><svg><use href="#i-M"/></svg></span><h2>Pirates</h2><p>Les pirates règnent sur les mers.</p></div>
   </div>
   <div class="intro-scene c-R" data-scene hidden>
     <img class="intro-decor" data-src="/static/intro/ronces.webp" alt="">
     <img class="intro-heros" data-src="/static/portraits/ronces-13.webp" alt="">
-    <div class="intro-texte"><span class="intro-symbole"><svg><use href="#i-R"/></svg></span><h2>Ronces</h2><p>Les gobelins veillent sous les bois.</p></div>
+    <div class="intro-texte"><span class="intro-symbole"><svg><use href="#i-R"/></svg></span><h2>Gobelins</h2><p>Les gobelins veillent sous les bois.</p></div>
   </div>
   <div class="intro-scene c-A" data-scene hidden>
     <img class="intro-decor" data-src="/static/intro/astres.webp" alt="">
     <img class="intro-heros" data-src="/static/portraits/astres-13.webp" alt="">
-    <div class="intro-texte"><span class="intro-symbole"><svg><use href="#i-A"/></svg></span><h2>Astres</h2><p>Les grandes maisons convoitent la couronne.</p></div>
+    <div class="intro-texte"><span class="intro-symbole"><svg><use href="#i-A"/></svg></span><h2>Aristocrates</h2><p>Les grandes maisons convoitent la couronne.</p></div>
   </div>
   <div class="intro-scene c-B" data-scene hidden>
     <img class="intro-decor" data-src="/static/intro/braises.webp" alt="">
     <img class="intro-heros" data-src="/static/portraits/braises-13.webp" alt="">
-    <div class="intro-texte"><span class="intro-symbole"><svg><use href="#i-B"/></svg></span><h2>Braises</h2><p>Les clans embrasent le désert.</p></div>
+    <div class="intro-texte"><span class="intro-symbole"><svg><use href="#i-B"/></svg></span><h2>Clans du désert</h2><p>Les clans embrasent le désert.</p></div>
   </div>
   <div class="intro-final" data-scene hidden>
     <div class="intro-blasons" aria-hidden="true"><span class="c-M"><svg><use href="#i-M"/></svg></span><span class="c-R"><svg><use href="#i-R"/></svg></span><span class="c-A"><svg><use href="#i-A"/></svg></span><span class="c-B"><svg><use href="#i-B"/></svg></span></div>
@@ -65,8 +65,19 @@
   <p class="accroche">Annoncez vos plis. Tenez parole.</p>
   <form id="form-accueil" autocomplete="off">
     <p id="invitation" class="invitation" hidden></p>
-    <label for="nom">Votre nom</label>
-    <input id="nom" maxlength="14" placeholder="Voyageur" autocomplete="nickname" enterkeyhint="done">
+    <div class="profil">
+      <button id="photo-choisir" class="photo-bouton" type="button" aria-label="Ajouter une photo de profil">
+        <img id="photo-apercu" alt="" hidden><svg id="photo-icone" viewBox="0 0 24 24" class="trait" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v12H4z"/><circle cx="12" cy="14" r="3"/></svg>
+        <span class="photo-plus" aria-hidden="true">+</span>
+      </button>
+      <div class="profil-champs">
+        <label for="nom">Votre nom</label>
+        <input id="nom" maxlength="14" placeholder="Voyageur" autocomplete="nickname" enterkeyhint="done">
+        <div class="photo-actions"><button type="button" id="photo-texte" class="lien">Ajouter une photo</button><button type="button" id="photo-retirer" class="lien" hidden>Retirer</button></div>
+      </div>
+      <input id="photo-fichier" type="file" accept="image/*" hidden>
+    </div>
+    <p id="photo-note" class="photo-note" hidden>Photo visible par les joueurs de votre salon.</p>
     <button class="btn fort" id="btn-rejoindre-invite" type="button" hidden>Rejoindre la table</button>
     <div id="choix">
       <section class="bloc">
@@ -143,17 +154,17 @@
 <dialog id="regles">
   <h2>Règles du jeu</h2>
   <div class="defile">
-    <p>Soixante cartes : quatre peuples numérotés de 1 à 13 — pirates des Marées, gobelins des Ronces, aristocrates des Astres et clans du désert des Braises —, quatre Oracles (mages) et quatre Follets (fous). Choisissez le nombre de manches avant de jouer (de 1 au maximum permis par le nombre de joueurs). À la manche 1 on reçoit une carte, à la manche 2 deux cartes, et ainsi de suite.</p>
+    <p>Soixante cartes : quatre peuples numérotés de 1 à 13 — Pirates (bleu), Gobelins (vert), Aristocrates (jaune) et Clans du désert (rouge) —, quatre Oracles (mages) et quatre Fous (Follets). Choisissez le nombre de manches avant de jouer (de 1 au maximum permis par le nombre de joueurs). À la manche 1 on reçoit une carte, à la manche 2 deux cartes, et ainsi de suite.</p>
     <h3>L'atout</h3>
-    <p>Une carte de couleur retournée donne l’atout fixe pour la manche. Si c’est un Oracle, le premier joueur à annoncer (à gauche du donneur) choisit la couleur de l’atout, puis annonce ses plis. Si c’est un Follet, ou lors de la dernière manche, il n’y a pas d’atout fixe : à chaque pli, la première carte de couleur définit la couleur à suivre.</p>
+    <p>Une carte de couleur retournée donne l’atout fixe pour la manche. Si c’est un Oracle, le premier joueur à annoncer (à gauche du donneur) choisit la couleur de l’atout, puis annonce ses plis. Si c’est un Fou, ou lors de la dernière manche, il n’y a pas d’atout fixe : à chaque pli, la première carte de couleur définit la couleur à suivre.</p>
     <h3>Première manche à l’aveugle</h3>
     <p>Lors de la première manche, la carte de chaque adversaire est visible, mais la vôtre reste cachée. Annoncez vos plis à partir des cartes des autres et de l’atout. Une fois toutes les annonces terminées, votre carte est révélée et le pli commence.</p>
     <h3>L'annonce</h3>
     <p>Chacun annonce combien de plis il compte gagner, en commençant à gauche du donneur. Le dernier à annoncer (le donneur) ne peut pas choisir un nombre qui rend la somme des annonces égale au nombre de plis de la manche. Ainsi, au moins une annonce sera forcément ratée.</p>
     <h3>Le jeu</h3>
-    <p>La première carte de couleur fixe la couleur demandée, même si un Oracle ou un Follet a ouvert le pli. Vous devez suivre cette couleur si vous l’avez. Les Oracles et les Follets restent jouables à tout moment. Si vous n’avez pas la couleur demandée, vous pouvez vous défausser librement ou couper à l’atout fixe s’il existe, sans obligation de couper.</p>
+    <p>La première carte de couleur fixe la couleur demandée, même si un Oracle ou un Fou a ouvert le pli. Vous devez suivre cette couleur si vous l’avez. Les Oracles et les Fous restent jouables à tout moment. Si vous n’avez pas la couleur demandée, vous pouvez vous défausser librement ou couper à l’atout fixe s’il existe, sans obligation de couper.</p>
     <h3>Qui gagne le pli ?</h3>
-    <p>Le premier Oracle. Sinon le plus fort atout, même face à une carte de la couleur demandée plus élevée. Sinon la plus forte carte de la couleur demandée. S'il n'y a que des Follets, le premier l'emporte.</p>
+    <p>Le premier Oracle. Sinon le plus fort atout, même face à une carte de la couleur demandée plus élevée. Sinon la plus forte carte de la couleur demandée. S'il n'y a que des Fous, le premier l'emporte.</p>
     <h3>Les points</h3>
     <p>Annonce tenue : 20 points, plus 10 par pli gagné. Annonce ratée : 10 points perdus par pli d'écart.</p>
   </div>
