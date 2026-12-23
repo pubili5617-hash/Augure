@@ -1,26 +1,58 @@
-// Sons synthétisés : aucun fichier à charger.
-let ctx, sortie;
+// Mélodie et Fou originaux, effets courts synthétisés, deux volumes indépendants.
+let ctx, sortie, musique, sourceMusique, chargementMusique, effetFou, chargementFou;
 let muet = localStorage.getItem('augure.muet') === '1';
-
-export const estMuet = () => muet;
-export function basculer() {
-  muet = !muet;
-  localStorage.setItem('augure.muet', muet ? '1' : '0');
-  if (sortie) sortie.gain.value = muet ? 0 : .5;
-  return muet;
+const lireVolume = (cle, defaut) => {
+  const v=localStorage.getItem(cle);
+  return v===null||!Number.isFinite(Number(v)) ? defaut : Math.max(0,Math.min(1,Number(v)));
+};
+let volumeMusique=lireVolume('augure.volume.musique',.30);
+let volumeEffets=lireVolume('augure.volume.effets',.80);
+const audioURL=nom=>new URL('../audio/'+nom,import.meta.url).href;
+export const estMuet=()=>muet;
+export const volumes=()=>({musique:volumeMusique,effets:volumeEffets});
+function gains(){
+  if(!ctx)return;
+  sortie.gain.setTargetAtTime(muet?0:volumeEffets*.6,ctx.currentTime,.04);
+  musique.gain.setTargetAtTime(muet?0:volumeMusique,ctx.currentTime,.12);
 }
-// iOS n'autorise le son qu'après un geste, et suspend le contexte en arrière-plan.
-export function reveiller() {
-  if (!ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    ctx = new AC();
-    sortie = ctx.createGain();
-    sortie.gain.value = muet ? 0 : .5;
-    sortie.connect(ctx.destination);
+export function reglerVolume(type,valeur){
+  const v=Math.max(0,Math.min(1,Number(valeur)||0));
+  if(type==='musique'){volumeMusique=v;localStorage.setItem('augure.volume.musique',String(v));}
+  else if(type==='effets'){volumeEffets=v;localStorage.setItem('augure.volume.effets',String(v));}
+  gains();
+}
+export function basculer(){
+  muet=!muet;localStorage.setItem('augure.muet',muet?'1':'0');gains();return muet;
+}
+async function chargerAudio(nom){
+  const rep=await fetch(audioURL(nom));
+  if(!rep.ok)throw Error('audio');
+  return ctx.decodeAudioData(await rep.arrayBuffer());
+}
+function preparerAudio(){
+  if(!ctx)return;
+  if(!chargementFou)chargementFou=chargerAudio('fou.mp3').then(b=>effetFou=b).catch(()=>{});
+  if(!chargementMusique)chargementMusique=chargerAudio('eldoria.mp3').then(b=>{
+    // Une seule source continue entre l'accueil, la carte et les parties.
+    sourceMusique=ctx.createBufferSource();sourceMusique.buffer=b;sourceMusique.loop=true;sourceMusique.connect(musique);sourceMusique.start();
+  }).catch(()=>{});
+}
+// Le son mobile démarre seulement après un geste. Les volumes WebAudio restent réglables sur iOS.
+export function reveiller(){
+  if(!ctx){
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    try{ctx=new AC();sortie=ctx.createGain();sortie.gain.value=muet?0:volumeEffets*.6;sortie.connect(ctx.destination);
+      musique=ctx.createGain();musique.gain.value=0;musique.connect(ctx.destination);gains();
+    }catch{ctx=null;return;}
   }
-  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  if(ctx.state!=='running')ctx.resume().catch(()=>{});
+  preparerAudio();
 }
+document.addEventListener('visibilitychange',()=>{
+  if(!ctx)return;
+  if(document.hidden&&ctx.state==='running')ctx.suspend().catch(()=>{});
+  else if(!document.hidden)ctx.resume().catch(()=>{});
+});
 
 const pret = () => ctx && !muet && ctx.state === 'running';
 
@@ -63,7 +95,10 @@ const sons = {
     souffle(0, .9, 400, 6000, .35);
     [392, 523, 659, 784, 1047].forEach((f, i) => { note(f, i * .07, 1.8, .13, 'triangle'); note(f * 2.01, i * .07, 1.2, .04); });
   },
-  follet: () => { note(900, 0, .3, .12, 'sine', 340); note(1300, .07, .28, .07, 'sine', 500); },
+  follet: () => {
+    if(effetFou){const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=effetFou;g.gain.value=1.25;src.connect(g).connect(sortie);src.start();return;}
+    note(900,0,.3,.12,'sine',340);note(1300,.07,.28,.07,'sine',500);
+  },
   tour: () => { note(587, 0, .35, .14, 'triangle'); note(880, .1, .5, .11, 'triangle'); },
   pli: () => [523, 659, 784].forEach((f, i) => note(f, i * .08, .5, .13, 'triangle')),
   pliAutre: () => note(262, 0, .35, .12, 'triangle', 220),
@@ -71,4 +106,5 @@ const sons = {
   rate: () => [330, 277, 220].forEach((f, i) => note(f, i * .16, .6, .14, 'triangle')),
   touche: () => note(660, 0, .08, .08, 'triangle'),
 };
-export function son(nom) { if (pret()) sons[nom](); }
+export function son(nom) { if (pret() && volumeEffets>0) sons[nom]?.(); }
+

@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from app import bots
 from app.campaign import MISSIONS, REGIONS, opponents
 from app.main import app
-from app.rules import Game, winning_index, score
+from app.rules import Game, score
 
 
 def test_campaign_every_mission_is_playable():
@@ -35,9 +35,13 @@ def test_campaign_every_mission_is_playable():
             assert rec["deltas"] == [score(b, w) for b, w in zip(rec["bids"], rec["won"])]
 
 
-def test_prologue_puzzles_match_the_real_rules():
-    assert winning_index(["A13", "M8", "O1"], "M") == 2
-    assert winning_index(["A13", "M4", "F1"], "M") == 1
+def test_narrative_is_independent_of_card_matches():
+    from pathlib import Path
+    js = Path("static/js/recit.js").read_text()
+    assert "export function avancer" in js
+    assert "Le théâtre sans fin écrite" in js
+    assert "winning_index" not in js
+    assert "joueurs" not in js
 
 
 def get_game(ws):
@@ -82,10 +86,15 @@ def test_campaign_assets_and_markup():
     with TestClient(app) as client:
         assert client.get("/api/sante").json() == {"ok": True}
         html = client.get("/").text
-        for ident in ("histoire-prologue", "histoire-carte", "histoire-rencontre",
+        for ident in ("recit-actions", "histoire-carte", "histoire-rencontre", "reglages-son", "volume-musique", "volume-effets",
                       "histoire-journal", "histoire-evenement", "mission-lancer"):
             assert f'id="{ident}"' in html
         assert client.get("/static/histoire/campagne.json").json() == REGIONS
         for file in ("carte-eldoria.webp", *(f"personnage-{k}.webp" for k in "MRABOF")):
             response = client.get(f"/static/histoire/{file}")
             assert response.status_code == 200 and response.headers["content-type"] == "image/webp"
+
+        for file in ("eldoria.mp3", "fou.mp3"):
+            response = client.get("/static/audio/" + file)
+            assert response.status_code == 200 and response.headers["content-type"] == "audio/mpeg"
+            assert len(response.content) > 10_000

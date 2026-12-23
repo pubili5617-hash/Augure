@@ -707,3 +707,44 @@ td.total{font-weight:700}
 #jeu[data-campagne="astralis"]{--campagne-decor:url(intro/astres.webp);background-color:#24243e}
 #jeu[data-campagne="fous"]{--campagne-decor:url(decor/taverne.webp)}
 #jeu[data-campagne="astralis"]{background-image:linear-gradient(180deg,#0d1328e6 0%,#17173287 22%,#16152baf 75%,#080b13f0 100%),radial-gradient(ellipse at 50% 50%,#263055cd,#22244840 65%,#0d101c7a),var(--campagne-decor)}
+
+/* Récit sur la carte : le voyage et les objets sont le moteur de l'aventure. */
+.histoire-carte-entete p{max-width:28ch}
+.histoire-monde{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.histoire-rencontre-scene{align-items:center;min-height:240px;padding:13px 15px 3px;grid-template-columns:30% minmax(0,1fr)}
+.histoire-rencontre-texte{padding-block:12px}
+.histoire-rencontre .histoire-parole{font-size:clamp(1.05rem,3.8vw,1.19rem);line-height:1.43}
+.histoire-rencontre h3{line-height:1.08}
+.histoire-rencontre .histoire-npc{height:clamp(120px,22vw,192px)}
+.recit-contexte{font:500 .78rem/1.4 system-ui,sans-serif;color:#c4b38d}
+.recit-actions{display:grid;gap:8px}
+.recit-choix.btn{border:1px solid #bca56a;border-radius:8px;background:#1d2b3c;color:#f6e5bb;text-align:left;padding:10px 13px;font-size:1rem;line-height:1.3;min-height:46px}
+.recit-choix.btn:active{background:#54452b}
+.recit-indice{background:#3a3122;border:1px solid #b79558;border-radius:8px;padding:11px 12px;color:#ffdfa0;line-height:1.4}
+.histoire-defis{border-top:1px solid #b7955840;padding-top:10px;color:#b9c3cf}
+.histoire-defis summary{cursor:pointer;min-height:32px;font:500 .79rem/1.3 system-ui,sans-serif}
+.histoire-defis[open]>*:not(summary){margin-top:8px}
+.histoire-defis .histoire-action{width:100%}
+.recit-apparition{animation:recit-apparition .35s ease-out both}
+@keyframes recit-apparition{from{opacity:.15;translate:0 6px}to{opacity:1;translate:0 0}}
+#histoire-caches{z-index:7}
+.recit-objet{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);z-index:3;pointer-events:auto;display:grid;place-items:center;gap:2px;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:#fff4ab}
+.recit-objet-symbole{width:39px;height:39px;display:grid;place-items:center;border:1px solid #ffe2a0;border-radius:50%;background:#1d2634e6;box-shadow:0 0 15px 5px #f4ce79b5;color:#ffdf8a;font:700 1.65rem/1 Georgia,serif;animation:objet-lueur 1.3s ease-in-out infinite alternate}
+.recit-objet-label,.histoire-destination-label{position:absolute;left:50%;top:100%;translate:-50% 4px;max-width:118px;padding:3px 6px;background:#121b2ded;border:1px solid #e8c982;border-radius:5px;color:#fff0c8;text-align:center;font:700 .62rem/1.25 system-ui,sans-serif;pointer-events:none;white-space:normal;width:max-content}
+.recit-objet[aria-label*="astrolabe"] .recit-objet-label,.recit-objet[aria-label*="rune"] .recit-objet-label{left:auto;right:5px;translate:0 4px}
+.recit-objet[aria-label*="masque"] .recit-objet-label{top:auto;bottom:100%;translate:-50% -4px}
+.histoire-pion.destination::before{box-shadow:0 0 0 2px #fff1a6,0 0 16px 5px #ffd871b5;animation:pion-cercle 1.8s ease-in-out infinite alternate}
+.histoire-voyageur.en-route img{animation:marche .24s ease-in-out infinite alternate}
+@keyframes marche{from{translate:0 0;rotate:-6deg}to{translate:0 -6px;rotate:7deg}}
+@keyframes objet-lueur{from{box-shadow:0 0 7px 2px #f4ce7970;scale:.91}to{box-shadow:0 0 19px 6px #f4ce79c0;scale:1.04}}
+.recit-decouverte .histoire-brume{animation:recit-flash .9s ease-out both}
+@keyframes recit-flash{from{background:#ffe5a0;opacity:.7}to{opacity:0}}
+.journal-decision{margin-top:6px;color:#e5c57f;font-style:italic}
+@media(max-width:700px){.histoire-monde{grid-template-columns:1fr}.histoire-rencontre-scene{grid-template-columns:25% minmax(0,1fr);padding:10px 12px 0;min-height:172px}.histoire-rencontre .histoire-npc{height:135px}.histoire-rencontre .histoire-parole{font-size:1.08rem;line-height:1.37}.histoire-carte-actions{justify-content:flex-end}.recit-objet-label{font-size:.57rem;max-width:96px}.recit-objet-symbole{width:34px;height:34px}.histoire-rencontre-bas{padding-top:10px}}
+@media(prefers-reduced-motion:reduce){.recit-apparition,.recit-objet-symbole,.histoire-voyageur.en-route img{animation:none!important}}
+.reglages-son header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.reglages-son header .rond{flex:none}
+.audio-reglage{display:grid;gap:8px;background:#111b2b;border:1px solid #b99a5c55;border-radius:10px;padding:12px}
+.audio-reglage label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#f5e5bb;font:600 .94rem/1.3 system-ui,sans-serif}
+.audio-reglage output{color:#e7c780;font-variant-numeric:tabular-nums}
+.audio-reglage input[type=range]{width:100%;height:34px;margin:0;accent-color:#e4c078;touch-action:pan-y}

@@ -1,7 +1,7 @@
 import { COULEURS, PEUPLES, carte, chargerPortraits, dos, icone, nomCarte, portrait, portraitSiege, roleCarte } from './cartes.js';
 import { alerte, arrive, banniere, calme, eclat, pause, retourner, vole } from './effets.js';
 import { demarrer, envoyer, reprendre, siege } from './reseau.js';
-import { basculer, estMuet, reveiller, son } from './sons.js';
+import { basculer, estMuet, reveiller, son, volumes, reglerVolume } from './sons.js';
 import { intro } from './intro.js';
 import { profil } from './profil.js';
 
@@ -26,7 +26,7 @@ let invite = (location.pathname.match(/^\/s\/([a-z]{4})$/i) || [])[1]?.toUpperCa
 function ecran(nom) {
   if (nom !== 'accueil') {
     intro.fermer();
-    for (const id of ['solo-configuration', 'amis-configuration', 'histoire', 'mission-detail', 'histoire-journal', 'histoire-evenement']) $(id).close();
+    for (const id of ['solo-configuration', 'amis-configuration', 'histoire', 'mission-detail', 'histoire-journal', 'histoire-evenement', 'reglages-son']) $(id).close();
   }
   for (const id of ['accueil', 'salon', 'jeu']) $(id).hidden = id !== nom;
   if (nom !== 'jeu') { $('vol').replaceChildren(); $('bilan').close(); }
@@ -471,6 +471,7 @@ async function distribuer(s) {
       }
       son('retourne');
       if (c[0] === 'O') setTimeout(() => { eclat(r.left + r.width / 2, r.top + r.height / 2); son('oracle'); }, calme ? 0 : 480);
+      if (c[0] === 'F') setTimeout(() => son('follet'), calme ? 0 : 350);
       await pause(calme ? 700 : 1150);
       dessinerAtout(g);
       const cible = $('atout').querySelector('.carte');
@@ -645,12 +646,22 @@ $('depart-oui').onclick = () => { $('depart').close(); quitter(); };
 $('ailleurs-ici').onclick = () => { $('ailleurs').close(); reprise = true; reprendre(); };
 $('ailleurs').addEventListener('cancel', e => e.preventDefault());
 function boutonSon() {
-  for (const b of document.querySelectorAll('.btn-son')) {
-    b.querySelector('use').setAttribute('href', estMuet() ? '#i-muet' : '#i-son');
-    b.setAttribute('aria-label', estMuet() ? 'Activer le son' : 'Couper le son');
+  const v=volumes();
+  for(const type of ['musique','effets']){
+    $('volume-'+type).value=Math.round(v[type]*100);
+    $('niveau-'+type).textContent=Math.round(v[type]*100)+' %';
   }
+  for(const b of document.querySelectorAll('.btn-son')){
+    b.querySelector('use').setAttribute('href',estMuet()||(!v.musique&&!v.effets)?'#i-muet':'#i-son');
+    b.setAttribute('aria-label','Réglages du son'+(estMuet()?' (muet)':''));
+  }
+  $('son-muet').textContent=estMuet()?'Réactiver le son':'Tout couper';
+  $('son-muet').setAttribute('aria-pressed',String(estMuet()));
 }
-for (const b of document.querySelectorAll('.btn-son')) b.onclick = () => { basculer(); boutonSon(); son('touche'); };
+for(const b of document.querySelectorAll('.btn-son'))b.onclick=()=>{reveiller();boutonSon();$('reglages-son').showModal();};
+for(const type of ['musique','effets'])$('volume-'+type).oninput=e=>{reglerVolume(type,Number(e.target.value)/100);boutonSon();};
+$('volume-effets').onchange=()=>son('follet');
+$('son-muet').onclick=()=>{basculer();boutonSon();son('touche');};
 
 let redim;
 addEventListener('resize', () => { clearTimeout(redim); redim = setTimeout(() => { if (etat?.game && !distribue) dessiner(etat, null); }, 120); });
