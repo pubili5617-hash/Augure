@@ -5,6 +5,7 @@ import { basculer, estMuet, reveiller, son } from './sons.js';
 import { intro } from './intro.js';
 import { profil } from './profil.js';
 
+import { histoire } from './histoire.js';
 const $ = id => document.getElementById(id);
 const el = (balise, classe, texte) => {
   const e = document.createElement(balise);
@@ -85,7 +86,9 @@ function entrer(m) {
   reprise = false;
   if (!envoyer({ ...m, name: nom(), avatar: profil.photo }, true)) alerte('Connexion au serveur…');
 }
-$('btn-solo').onclick = () => entrer({ t: 'solo', bots: soloBots, rounds: soloManches });
+let mission = null, retourHistoire = false;
+histoire.init(n => { mission = n; entrer({t:'solo',bots:n.bots,rounds:n.rounds}); });
+$('btn-solo').onclick = () => { mission=null; entrer({ t: 'solo', bots: soloBots, rounds: soloManches }); };
 $('btn-creer').onclick = () => entrer({ t: 'create' });
 $('btn-rejoindre-invite').onclick = () => entrer({ t: 'join', code: invite });
 $('form-accueil').onsubmit = e => {
@@ -504,6 +507,12 @@ function bilan(s, avant) {
   b.disabled = fini ? !hote : pret;
   b.textContent = fini ? (s.solo ? 'Rejouer' : hote ? 'Revenir au salon' : "L'hôte peut relancer") : pret ? 'En attente des autres…' : `Manche ${g.round + 1}`;
   b.onclick = () => envoyer({ t: fini ? 'again' : 'ready' }) || alerte('Reconnexion en cours…');
+  if (fini && s.solo && mission) {
+    const resultat = histoire.resultat(mission, rangs.find(r=>r.i===s.you), g.history, s.you);
+    $('bilan-corps').append(el('p','',resultat));
+    b.textContent='Retour à la carte'; b.disabled=false;
+    b.onclick=()=>{retourHistoire=true; quitter();};
+  }
   $('bilan-quitter').hidden = !fini;
   if (!d.open) {
     for (const x of document.querySelectorAll('dialog[open]:not(#depart)')) x.close();
@@ -576,6 +585,8 @@ function recevoir(m) {
     if (!invite) history.replaceState(null, '', '/');
     if (m.t === 'gone' && enJeu) { invite = null; alerte("Cette partie n'existe plus."); }
     accueil();
+    mission=null;
+    if(retourHistoire){retourHistoire=false; histoire.ouvrir();}
   } else if (m.t === 'replaced') $('ailleurs').showModal();
 }
 
@@ -586,7 +597,7 @@ function collection() {
   for (const k of [...COULEURS, 'O', 'F']) {
     const special = !COULEURS.includes(k), n = special ? 4 : 13;
     const groupe = el('section', `collection-groupe c-${k}`);
-    const h = el('h3', 'collection-titre', special ? (k === 'O' ? 'Oracles · mages' : 'Fous · bouffons') : PEUPLES[k].nom);
+    const h = el('h3', 'collection-titre', special ? (k === 'O' ? 'Wizards · mages' : 'Fous · bouffons') : PEUPLES[k].nom);
     h.prepend(Object.assign(document.createElement('span'), { innerHTML: icone(k) }));
     const g = el('div', 'collection-grille');
     for (let v = 1; v <= n; v++) {
