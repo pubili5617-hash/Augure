@@ -79,7 +79,7 @@
     </div>
     <p id="photo-note" class="photo-note" hidden>Photo visible par les joueurs de votre salon.</p>
     <button class="btn fort" id="btn-rejoindre-invite" type="button" hidden>Rejoindre la table</button>
-    <div id="choix">
+    <div id="choix"><section class="bloc"><h2>La Prophétie des quatre couronnes</h2><button class="btn fort" id="btn-histoire" type="button">✦ Mode histoire</button></section>
       <section class="bloc">
         <div class="ligne"><h2>Solo</h2>
           <div class="compteur" id="compteur-solo" role="group" aria-label="Nombre de bots">
@@ -146,6 +146,8 @@
 <div id="alerte" role="status" aria-live="polite"></div>
 <div id="reseau" role="status" hidden>Reconnexion en cours…</div>
 
+<dialog id="histoire"><h2>Eldoria</h2><p id="histoire-score"></p><div class="defile" id="histoire-corps"></div><form method="dialog"><button class="btn">Retour</button></form></dialog>
+<dialog id="mission-detail"><h2 id="mission-titre"></h2><p id="mission-details"></p><button class="btn fort" id="mission-lancer">Jouer</button><form method="dialog"><button class="btn">Retour</button></form></dialog>
 <dialog id="collection" aria-labelledby="collection-titre">
   <h2 id="collection-titre">Les 60 cartes</h2>
   <div class="defile" id="collection-corps"></div>
@@ -154,17 +156,17 @@
 <dialog id="regles">
   <h2>Règles du jeu</h2>
   <div class="defile">
-    <p>Soixante cartes : quatre peuples numérotés de 1 à 13 — Pirates (bleu), Gobelins (vert), Aristocrates (jaune) et Clans du désert (rouge) —, quatre Oracles (mages) et quatre Fous (Follets). Choisissez le nombre de manches avant de jouer (de 1 au maximum permis par le nombre de joueurs). À la manche 1 on reçoit une carte, à la manche 2 deux cartes, et ainsi de suite.</p>
+    <p>Soixante cartes : quatre peuples numérotés de 1 à 13 — Pirates (bleu), Gobelins (vert), Aristocrates (jaune) et Clans du désert (rouge) —, quatre Wizards (mages) et quatre Fous (Follets). Choisissez le nombre de manches avant de jouer (de 1 au maximum permis par le nombre de joueurs). À la manche 1 on reçoit une carte, à la manche 2 deux cartes, et ainsi de suite.</p>
     <h3>L'atout</h3>
-    <p>Une carte de couleur retournée donne l’atout fixe pour la manche. Si c’est un Oracle, le premier joueur à annoncer (à gauche du donneur) choisit la couleur de l’atout, puis annonce ses plis. Si c’est un Fou, ou lors de la dernière manche, il n’y a pas d’atout fixe : à chaque pli, la première carte de couleur définit la couleur à suivre.</p>
+    <p>Une carte de couleur retournée donne l’atout fixe pour la manche. Si c’est un Wizard, le premier joueur à annoncer (à gauche du donneur) choisit la couleur de l’atout, puis annonce ses plis. Si c’est un Fou, ou lors de la dernière manche, il n’y a pas d’atout fixe : à chaque pli, la première carte de couleur définit la couleur à suivre.</p>
     <h3>Première manche à l’aveugle</h3>
     <p>Lors de la première manche, la carte de chaque adversaire est visible, mais la vôtre reste cachée. Annoncez vos plis à partir des cartes des autres et de l’atout. Une fois toutes les annonces terminées, votre carte est révélée et le pli commence.</p>
     <h3>L'annonce</h3>
     <p>Chacun annonce combien de plis il compte gagner, en commençant à gauche du donneur. Le dernier à annoncer (le donneur) ne peut pas choisir un nombre qui rend la somme des annonces égale au nombre de plis de la manche. Ainsi, au moins une annonce sera forcément ratée.</p>
     <h3>Le jeu</h3>
-    <p>La première carte de couleur fixe la couleur demandée, même si un Oracle ou un Fou a ouvert le pli. Vous devez suivre cette couleur si vous l’avez. Les Oracles et les Fous restent jouables à tout moment. Si vous n’avez pas la couleur demandée, vous pouvez vous défausser librement ou couper à l’atout fixe s’il existe, sans obligation de couper.</p>
+    <p>La première carte de couleur fixe la couleur demandée, même si un Wizard ou un Fou a ouvert le pli. Vous devez suivre cette couleur si vous l’avez. Les Wizards et les Fous restent jouables à tout moment. Si vous n’avez pas la couleur demandée, vous pouvez vous défausser librement ou couper à l’atout fixe s’il existe, sans obligation de couper.</p>
     <h3>Qui gagne le pli ?</h3>
-    <p>Le premier Oracle. Sinon le plus fort atout, même face à une carte de la couleur demandée plus élevée. Sinon la plus forte carte de la couleur demandée. S'il n'y a que des Fous, le premier l'emporte.</p>
+    <p>Le premier Wizard. Sinon le plus fort atout, même face à une carte de la couleur demandée plus élevée. Sinon la plus forte carte de la couleur demandée. S'il n'y a que des Fous, le premier l'emporte.</p>
     <h3>Les points</h3>
     <p>Annonce tenue : 20 points, plus 10 par pli gagné. Annonce ratée : 10 points perdus par pli d'écart.</p>
   </div>
