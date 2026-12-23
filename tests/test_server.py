@@ -47,6 +47,8 @@ def play_on(ws, stop):
             continue
         elif g["phase"] == "bid":
             ws.send_json({"t": "bid", "v": g["legalBids"][0]})
+        elif g["phase"] == "choose_trump":
+            ws.send_json({"t": "trump", "v": "B"})
         elif g["phase"] == "play":
             ws.send_json({"t": "play", "v": g["legal"][0]})
         else:
@@ -259,7 +261,7 @@ def test_annonce_interdite_websocket(client):
         s = until(ws, lambda m: m["t"] == "state" and m["game"] and m["game"]["turn"] == dealer)
         assert s["game"]["legalBids"] == [1]
         ws.send_json({"t": "bid", "v": 0})
-        assert "Dernière annonce" in until(ws, kind("error"))["msg"]
+        assert "Vous ne pouvez pas annoncer ce nombre" in until(ws, kind("error"))["msg"]
         ws.send_json({"t": "bid", "v": 1})
         s = until(ws, lambda m: m["t"] == "state" and m["game"] and m["game"]["phase"] == "play")
         assert sum(s["game"]["bids"]) == 2
@@ -279,15 +281,21 @@ def test_visibilite_reconnexion_et_atout(kind):
         room.add_human(str(i))
     g = room.game = next(g for seed in range(1000)
                          if (g := Game(4, random.Random(seed), dealer=0)).trump_card[0] == kind)
-    assert g.phase == "bid" and g.turn == 1 and g.trump is None
+    assert g.phase == ("choose_trump" if kind == "O" else "bid") and g.turn == 1 and g.trump is None
     for p in range(4):
         view = room.view(p)["game"]
         assert view["blind"] and view["hand"] == []
         assert view["trump"] is None and view["trumpCard"][0] == kind
         assert view["visibleCards"] == [None if p == i else g.hands[i][0] for i in range(4)]
-    with pytest.raises(main.RuleError, match="aucun atout fixe"):
+    with pytest.raises(main.RuleError):
         room.act(room.seats[0], "trump", "B")
-    assert g.trump is None and g.phase == "bid"
+    if kind == "O":
+        room.act(room.seats[1], "trump", "B")
+        assert g.trump == "B" and g.turn == 1 and g.phase == "bid"
+    else:
+        with pytest.raises(main.RuleError):
+            room.act(room.seats[1], "trump", "B")
+        assert g.trump is None and g.phase == "bid"
     assert room.view(0)["game"]["blind"]
     g._deal(2)
     for p in range(4):

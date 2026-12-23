@@ -55,11 +55,22 @@ def game_with(trump_kind, dealer=1):
 def test_atout_retourne():
     g = game_with("suit")
     assert g.trump == g.trump_card[0] and (g.phase, g.turn) == ("bid", 2)
-    for kind in "FO":
-        g = game_with(kind)
-        assert g.trump_card[0] == kind
-        assert (g.phase, g.turn, g.trump) == ("bid", 2, None)
-        assert g.blind
+    g = game_with("F")
+    assert (g.phase, g.turn, g.trump) == ("bid", 2, None)
+    g = game_with("O")
+    assert (g.phase, g.turn, g.trump) == ("choose_trump", 2, None)
+    assert g.blind and g.legal_bids(2) == []
+    with pytest.raises(RuleError):
+        g.choose_trump(1, "M")  # le donneur ne choisit pas
+    with pytest.raises(RuleError):
+        g.choose_trump(2, "")
+    with pytest.raises(RuleError):
+        g.bid(2, 0)
+    g.choose_trump(2, "M")
+    assert (g.phase, g.turn, g.trump) == ("bid", 2, "M")
+    assert g.blind
+    g.bid(2, 0)
+    assert g.turn == 3
 
 
 def test_ordre_et_refus():
@@ -109,8 +120,13 @@ def test_parties_simulees(n):
             assert len(set(dealt)) == n * number and g.trump_card not in dealt
             if number == g.rounds:
                 assert g.trump_card is None and g.trump is None
-            if g.trump_card and not is_suit(g.trump_card):
-                seen.add("oracle" if g.trump_card[0] == "O" else "follet")
+            if g.trump_card and g.trump_card[0] == "O":
+                seen.add("oracle")
+                assert g.phase == "choose_trump" and g.turn == g.left(dealer)
+                bots.act(g, g.turn, rng)
+                assert g.trump in SUITS and g.turn == g.left(dealer)
+            elif g.trump_card and g.trump_card[0] == "F":
+                seen.add("follet")
                 assert g.trump is None
             elif g.trump_card:
                 assert g.trump == g.trump_card[0]
@@ -162,6 +178,8 @@ def test_bot_meilleur_que_le_hasard():
                 g.advance()
             elif g.turn == 0:
                 bots.act(g, 0, rng)
+            elif g.phase == "choose_trump":
+                g.choose_trump(g.turn, rng.choice(SUITS))
             elif g.phase == "bid":
                 allowed = g.legal_bids(g.turn)
                 small = [b for b in allowed if b <= max(1, g.round // 3)]
@@ -229,12 +247,14 @@ def test_moteur_refuse_hors_couleur_apres_speciale(premiere):
 def test_derniere_annonce_interdite(n, number, earlier, forbidden):
     g = Game(n, random.Random(7), dealer=0)
     g._deal(number)
+    if g.phase == "choose_trump":
+        g.choose_trump(g.turn, "B")
     for p, count in enumerate(earlier, 1):
         assert g.legal_bids(p) == list(range(number + 1))
         g.bid(p, count)
     assert g.legal_bids(0) == [i for i in range(number + 1) if i != forbidden]
     if forbidden is not None:
-        with pytest.raises(RuleError, match="Dernière annonce"):
+        with pytest.raises(RuleError, match="Vous ne pouvez pas annoncer ce nombre"):
             g.bid(0, forbidden)
         assert g.turn == 0 and g.bids[0] is None
     g.bid(0, g.legal_bids(0)[0])
@@ -259,9 +279,8 @@ def test_bot_ne_connait_pas_sa_carte_cachee(trump_card):
     bots.act(variant, 0, random.Random(5))
     assert g.trump == variant.trump and g.bids == variant.bids
 
-@pytest.mark.parametrize("kind", ["O", "F"])
-def test_sans_atout_couleur_change_a_chaque_pli(kind):
-    g = game_with(kind, dealer=3)
+def test_sans_atout_couleur_change_a_chaque_pli():
+    g = game_with("F", dealer=3)
     # Deux plis, chacun avec une couleur demandée différente.
     g.round = 2
     g.hands = [["M2", "B12"], ["M5", "B3"], ["R13", "A13"], ["F1", "B8"]]
@@ -283,3 +302,16 @@ def test_sans_atout_couleur_change_a_chaque_pli(kind):
     g.play(3, "B8")
     g.play(0, "B12")
     assert g.winner == 0
+
+def test_bot_choisit_atout_sans_connaitre_carte_cachee():
+    import copy
+    g = game_with("O", dealer=3)
+    g.hands = [["B1"], ["M13"], ["R1"], ["F1"]]
+    g.trump_card = "O4"
+    variant = copy.deepcopy(g)
+    variant.hands[0] = ["O1"]
+    assert g.blind and g.turn == 0
+    bots.act(g, 0, random.Random(5))
+    bots.act(variant, 0, random.Random(5))
+    assert g.phase == variant.phase == "bid" and g.turn == variant.turn == 0
+    assert g.trump == variant.trump and g.trump in SUITS

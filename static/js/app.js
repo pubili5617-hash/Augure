@@ -1,4 +1,4 @@
-import { COULEURS, PEUPLES, carte, chargerPortraits, dos, icone, nomCarte, portraitSiege } from './cartes.js';
+import { COULEURS, PEUPLES, carte, chargerPortraits, dos, icone, nomCarte, portrait, portraitSiege } from './cartes.js';
 import { alerte, arrive, banniere, calme, eclat, pause, vole } from './effets.js';
 import { demarrer, envoyer, reprendre, siege } from './reseau.js';
 import { basculer, estMuet, reveiller, son } from './sons.js';
@@ -158,7 +158,13 @@ function joueur(s, i) {
   const nomEl = el('div', 'nom', i === s.you ? 'Vous' : p.name), pts = el('div', 'pts', `${nombre(g.scores[i])} pts`);
   if (i === s.you) {
     const t = el('div');
-    t.append(plis, pts);
+    if (bid != null) {
+      plis.textContent = `${won} / ${bid} plis`;
+      const reste = bid - won;
+      const disponibles = g.round - g.won.reduce((a, b) => a + b, 0);
+      const note = reste < 0 ? `${-reste} de trop` : reste === 0 ? 'Objectif atteint' : reste > disponibles ? 'Objectif impossible' : `Encore ${reste} à faire`;
+      t.append(plis, el('div', `objectif ${reste < 0 || reste > disponibles ? 'danger' : ''}`, note), pts);
+    } else t.append(plis, pts);
     d.append(m, t);
   } else d.append(m, nomEl, plis, pts);
   return d;
@@ -167,6 +173,7 @@ function joueur(s, i) {
 function consigne(s) {
   const g = s.game, moi = g.turn === s.you, qui = s.players[g.turn]?.name;
   if (g.phase === 'trick_end') return [g.winner === s.you ? 'Vous remportez le pli' : `${s.players[g.winner].name} remporte le pli`, g.winner === s.you];
+  if (g.phase === 'choose_trump') return moi ? ["À vous de choisir l’atout", true] : [`${qui} choisit l’atout…`];
   if (g.phase === 'bid') return moi ? ['À vous d\'annoncer', true] : [`${qui} annonce…`];
   if (g.phase !== 'play') return [''];
   if (!moi) return [s.players[g.turn].on ? `${qui} joue…` : `${qui} est déconnecté…`];
@@ -182,7 +189,7 @@ function dessinerAtout(g) {
   if (g.trumpCard) z.append(carte(g.trumpCard));
   const t = el('div', 'txt', 'Atout fixe'), b = el('b', g.trump ? `c-${g.trump}` : '');
   if (g.trump) { b.innerHTML = icone(g.trump); b.append(PEUPLES[g.trump].nom); b.style.color = 'var(--c)'; }
-  else b.textContent = 'aucun';
+  else b.textContent = g.phase === 'choose_trump' ? 'à choisir' : 'aucun';
   t.append(b);
   z.append(t);
 }
@@ -202,11 +209,10 @@ function dessinerCentre(s, avant) {
   const g = s.game, z = $('centre'), moi = g.turn === s.you;
   if (moi && g.phase === 'bid') {
     if (z.firstChild?.dataset.r === `b${g.round}`) return;
-    const p = el('div', 'panneau'), faits = g.bids.filter(b => b != null), n = el('div', `nombres${g.round > 11 ? ' serre' : ''}`);
+    const p = el('div', 'panneau'), n = el('div', `nombres${g.round > 11 ? ' serre' : ''}`);
     p.dataset.r = `b${g.round}`;
-    p.append(el('h2', '', g.blind ? 'Annonce à l’aveugle' : 'Combien de plis ?'),
-      el('p', '', faits.length ? `Déjà annoncés : ${faits.reduce((a, b) => a + b, 0)} pour ${g.round} à prendre` : 'Vous annoncez en premier'), n);
-    const autorisees = new Set(g.legalBids), total = faits.reduce((a, b) => a + b, 0);
+    p.append(el('h2', '', g.blind ? 'Annonce à l’aveugle' : 'Combien de plis ?'), n);
+    const autorisees = new Set(g.legalBids);
     for (let i = 0; i <= g.round; i++) {
       const b = el('button', '', i);
       b.disabled = !autorisees.has(i);
@@ -214,8 +220,19 @@ function dessinerCentre(s, avant) {
       b.onclick = () => { son('touche'); envoyer({ t: 'bid', v: i }) || alerte('Reconnexion en cours…'); };
       n.append(b);
     }
-    if (moi && s.you === g.dealer && !autorisees.has(g.round - total) && total <= g.round) {
-      p.append(el('p', 'annonce-interdite', `${g.round - total} interdit : le total des annonces ne peut pas égaler ${g.round}.`));
+    if (autorisees.size < g.round + 1) {
+      p.append(el('p', 'annonce-interdite', 'Vous ne pouvez pas annoncer ce nombre.'));
+    }
+    return z.replaceChildren(p);
+  }
+  if (moi && g.phase === 'choose_trump') {
+    const p = el('div', 'panneau'), n = el('div', 'peuples');
+    p.append(el('h2', '', 'Choisissez l’atout'), el('p', '', g.blind ? 'Votre carte reste cachée.' : 'Vous annoncez vos plis juste après.'), n);
+    for (const c of COULEURS) {
+      const b = el('button', `c-${c}`);
+      b.append(Object.assign(new Image(), { src: portrait(PEUPLES[c].fichier), alt: '' }), PEUPLES[c].nom);
+      b.onclick = () => envoyer({ t: 'trump', v: c }) || alerte('Reconnexion en cours…');
+      n.append(b);
     }
     return z.replaceChildren(p);
   }
@@ -346,7 +363,27 @@ document.addEventListener('click', e => {
 
 function dessinerMoi(s) {
   const [texte, vif] = consigne(s);
-  $('moi').replaceChildren(joueur(s, s.you), el('p', `invite${vif ? ' vif' : ''}`, texte));
+  const tour = s.game.phase === 'play' && s.game.turn === s.you;
+  const message = el('div', `invite${vif ? ' vif' : ''}${tour ? ' mon-tour' : ''}`);
+  if (tour) {
+    message.append(el('strong', 'tour-titre', 'À vous de jouer !'));
+    if (texte !== 'À vous de jouer') message.append(el('span', 'tour-detail', texte));
+  } else message.textContent = texte;
+  $('moi').replaceChildren(joueur(s, s.you), message);
+}
+
+function dessinerPression(g) {
+  const z = $('pression');
+  z.hidden = !['play', 'trick_end'].includes(g.phase);
+  if (z.hidden) { z.replaceChildren(); return; }
+  const annonces = g.bids.reduce((a, b) => a + b, 0);
+  const restants = g.round - g.won.reduce((a, b) => a + b, 0);
+  const aFaire = g.bids.reduce((a, b, i) => a + Math.max(0, b - g.won[i]), 0);
+  const ecart = aFaire - restants;
+  const bilan = ecart > 0 ? `${ecart} de trop` : ecart < 0 ? `${-ecart} non demandé${ecart < -1 ? 's' : ''}` : 'Équilibre';
+  z.replaceChildren(el('div', 'pression-total', `${annonces} annoncés / ${g.round} plis`),
+    el('div', 'pression-reste', `${aFaire} à faire / ${restants} restants`),
+    el('strong', `pression-ecart${ecart ? ' tension' : ''}`, bilan));
 }
 
 function dessiner(s, avant) {
@@ -360,6 +397,7 @@ function dessiner(s, avant) {
     if (corps) son('retourne');
   }
   dessinerMoi(s);
+  dessinerPression(g);
   dessinerAtout(g);
   dessinerDemandee(g);
   dessinerCentre(s, avant);
@@ -500,7 +538,7 @@ function recevoirEtat(s) {
   const entree = $('jeu').hidden;
   if (entree) { ecran('jeu'); $('main').replaceChildren(); $('centre').replaceChildren(); }
   const g = s.game, neuve = !avant?.game || avant.game.round !== g.round;
-  const debut = g.phase === 'bid' && g.bids.every(b => b == null);
+  const debut = ['bid', 'choose_trump'].includes(g.phase) && g.bids.every(b => b == null);
   if (neuve && debut && !reprise) {
     if ($('bilan').open) $('bilan').close();
     return void distribuer(s);

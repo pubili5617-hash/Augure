@@ -46,7 +46,7 @@ pytest                            # règles, 600 parties simulées, serveur
 - Première manche à l’aveugle : chaque joueur voit les cartes des autres et l’atout jusqu’à la fin des annonces, puis découvre la sienne. Les bots ont exactement la même visibilité.
 - Le joueur à gauche du donneur annonce et ouvre le premier. Le premier donneur est tiré au sort.
 - Avant le départ (solo ou entre amis), choisissez de 1 à 60 / nombre de joueurs manches. Le choix « Toutes » conserve le format complet. La dernière manche choisie se joue sans atout.
-- Un Oracle ou un Follet retourné signifie qu’il n’y a pas d’atout fixe. À chaque pli, la plus forte carte de la couleur demandée gagne, sauf Oracle joué (ou pli composé uniquement de Follets). Une carte de couleur retournée conserve sa priorité d’atout pour toute la manche.
+- Un Oracle retourné permet au premier annonceur (à gauche du donneur) de choisir l’atout, avant son annonce. Un Follet retourné signifie qu’il n’y a pas d’atout fixe. Une carte de couleur retournée ou l’atout choisi conserve sa priorité pour toute la manche.
 - La première carte de couleur du pli fixe la couleur demandée, même après un Oracle ou un Follet. Il faut suivre si possible ; les cartes spéciales restent jouables à tout moment. Sans la couleur, couper à l’atout est permis mais facultatif.
 - Le donneur annonce en dernier. Son annonce doit rendre la somme des annonces différente du nombre de plis, afin qu’au moins un joueur rate son annonce à chaque manche.
 

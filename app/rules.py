@@ -69,7 +69,7 @@ def sort_hand(hand: list[str]) -> list[str]:
 
 
 class Game:
-    """Phases : bid → play ⇄ trick_end → round_end → … → game_end."""
+    """Phases : choose_trump (Oracle) → bid → play ⇄ trick_end → round_end → … → game_end."""
 
     def __init__(self, n: int, rng: random.Random | None = None, dealer: int | None = None,
                  rounds: int | None = None):
@@ -98,14 +98,16 @@ class Game:
         self.winner: int | None = None
         self.turn: int | None = self.left(self.dealer)
         self.phase = "bid"
-        # Oracle ou Follet retourné : aucun atout fixe pour cette manche.
-        if self.trump_card and is_suit(self.trump_card):
+        # Le premier annonceur (à gauche du donneur) choisit l'atout de l'Oracle.
+        if self.trump_card and self.trump_card[0] == "O":
+            self.phase = "choose_trump"
+        elif self.trump_card and is_suit(self.trump_card):
             self.trump = self.trump_card[0]
 
     @property
     def blind(self) -> bool:
         """Première manche : carte personnelle cachée jusqu'à la fin des annonces."""
-        return self.round == 1 and self.phase == "bid"
+        return self.round == 1 and self.phase in ("choose_trump", "bid")
 
     def visible_cards(self, p: int) -> list[str | None]:
         """Pendant la manche à l'aveugle, seules les cartes des autres sont visibles."""
@@ -120,6 +122,13 @@ class Game:
         if self.turn != p:
             raise RuleError("Ce n'est pas votre tour.")
 
+    def choose_trump(self, p: int, suit: str) -> None:
+        self._expect(p, "choose_trump")
+        if not isinstance(suit, str) or len(suit) != 1 or suit not in SUITS:
+            raise RuleError("Atout inconnu.")
+        self.trump = suit
+        self.phase = "bid"  # le même joueur annonce immédiatement après son choix
+
     def legal_bids(self, p: int) -> list[int]:
         """Le dernier annonceur ne peut pas égaler le nombre de plis de la manche."""
         if self.phase != "bid" or self.turn != p:
@@ -132,7 +141,7 @@ class Game:
         if type(count) is not int or not 0 <= count <= self.round:
             raise RuleError("Annonce impossible.")
         if count not in self.legal_bids(p):
-            raise RuleError("Dernière annonce : la somme doit être différente du nombre de plis.")
+            raise RuleError("Vous ne pouvez pas annoncer ce nombre.")
         self.bids[p] = count
         self.turn = self.left(p)
         if p == self.dealer:
