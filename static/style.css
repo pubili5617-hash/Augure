@@ -748,3 +748,76 @@ td.total{font-weight:700}
 .audio-reglage label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#f5e5bb;font:600 .94rem/1.3 system-ui,sans-serif}
 .audio-reglage output{color:#e7c780;font-variant-numeric:tabular-nums}
 .audio-reglage input[type=range]{width:100%;height:34px;margin:0;accent-color:#e4c078;touch-action:pan-y}
+
+/* Le niveau est une étape géographique, directement sur un parcours illustré. */
+.histoire-carte-entete>div{flex:1}
+.histoire-carte-entete p{max-width:none}
+.histoire-pion{--taille:clamp(39px,6.6vw,65px)}
+.histoire-pion[data-region="4"]{transform:translate(-50%,-34%)}
+.histoire-pion .royaume-compte{position:absolute;top:100%;left:50%;translate:-50% 3px;padding:2px 6px;border:1px solid #e8c982;border-radius:20px;background:#10202dee;color:#fff0bd;white-space:nowrap;font:700 .65rem/1.2 system-ui,sans-serif}
+.histoire-pion.destination .royaume-compte{top:auto;bottom:100%;translate:-50% -2px}
+.histoire-parcours{position:relative;isolation:isolate;width:100%;min-height:360px;aspect-ratio:4/4.7;overflow:hidden;border:1px solid #bca371;border-radius:14px;background:#152a30;box-shadow:0 10px 24px #0006}
+.parcours-terrain{position:absolute;inset:0;z-index:-3;background-image:var(--terrain);background-position:center;background-size:100% 100%}
+.histoire-parcours::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,#0b1528ba 0%,transparent 23%,transparent 75%,#101722d1 100%),linear-gradient(90deg,#0a132539,transparent 30%,transparent 70%,#0a132539)}
+.parcours-titre{position:absolute;left:10px;right:10px;top:9px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff3ce;text-shadow:0 2px 5px #000,0 1px 5px #000;z-index:3;pointer-events:none}
+.parcours-titre strong{font:600 clamp(1.05rem,4vw,1.5rem)/1.1 var(--titre)}
+.parcours-titre span{font:700 .72rem/1.2 system-ui,sans-serif;white-space:nowrap;border:1px solid #dcbf7c88;background:#141a26dc;border-radius:18px;padding:5px 8px}
+#parcours-chemins,#parcours-niveaux,#parcours-objets{position:absolute;inset:0;pointer-events:none}
+#parcours-chemins{z-index:0}
+#parcours-niveaux{z-index:2}
+#parcours-objets{z-index:4}
+.parcours-troncon{position:absolute;left:var(--x);top:var(--y);width:var(--length);height:12px;transform:translateY(-50%) rotate(var(--angle));transform-origin:0 50%;border:1px solid #352b23;border-radius:10px;background:#403a32a0;box-shadow:0 2px 2px #151822a0}
+.parcours-troncon::after{content:"";position:absolute;inset:4px 3px;border-top:3px dotted #babcbd9c}
+.parcours-troncon.ouvert{background:#a67a42bb;border-color:#ffe8b989}
+.parcours-troncon.ouvert::after{border-color:#fce5a2}
+.parcours-niveau{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);pointer-events:auto;background:none;border:0;padding:0;display:grid;place-items:center;gap:2px;min-width:60px;min-height:70px;color:#fff2c6;isolation:isolate}
+.parcours-niveau .parcours-borne{width:clamp(48px,12vw,66px);height:clamp(48px,12vw,66px);display:grid;place-items:center;border:2px solid #f7e3ab;border-radius:50%;box-shadow:0 4px 0 #5c432c,0 6px 12px #0009;background:radial-gradient(circle at 38% 25%,#615740,#241f20);color:#fff3cd;text-shadow:0 2px 3px #000;font:700 clamp(1.35rem,5vw,1.85rem)/1 system-ui,sans-serif}
+.parcours-niveau .parcours-borne>span{display:block}
+.parcours-niveau.boss .parcours-borne{border-radius:20px;transform:rotate(-4deg);box-shadow:0 4px 0 #513218,0 6px 12px #0009}
+.parcours-niveau.boss .parcours-borne span{transform:rotate(4deg)}
+.parcours-niveau.verrouille .parcours-borne{border-color:#a6a7a5;background:#2e353cd9;color:#ccc;font-size:1.05rem;box-shadow:0 4px 0 #22282a,0 5px 9px #0008}
+.parcours-niveau.termine .parcours-borne{background:radial-gradient(circle at 35% 20%,#c6a65c,#81572b);border-color:#fff1b7}
+.parcours-niveau.prochain .parcours-borne{border-color:#fff4b6;background:radial-gradient(circle at 35% 20%,#c6a65c,#74522f);box-shadow:0 4px 0 #563c26,0 0 0 5px #ffe4a650,0 0 20px #fde08b95;animation:parcours-pulse 1.65s ease-in-out infinite alternate}
+@keyframes parcours-pulse{to{box-shadow:0 4px 0 #563c26,0 0 0 8px #ffe4a623,0 0 28px #fde08bc0}}
+.parcours-etoiles{display:flex;align-items:center;gap:0;justify-content:center;min-width:60px;padding:2px 5px;background:#151c27ed;border:1px solid #bfa467;border-radius:12px;color:#969a9e;font:700 .95rem/1 system-ui,sans-serif;letter-spacing:-.08em}
+.parcours-etoiles .obtenue{color:#ffdc81;text-shadow:0 0 5px #fff0a85e}
+.parcours-etoiles .incertaine{color:#e3c88a}
+.parcours-niveau.verrouille .parcours-etoiles{opacity:.68}
+.parcours-voyageur{--x:10%;--y:85%;position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-90%);width:clamp(39px,10vw,59px);height:clamp(49px,13vw,74px);z-index:3;pointer-events:none;transition:left .85s cubic-bezier(.2,.8,.25,1),top .85s cubic-bezier(.2,.8,.25,1);filter:drop-shadow(0 3px 4px #000)}
+.parcours-voyageur img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 5px #fff1bb)}
+.parcours-voyageur.en-route img{animation:marche .24s ease-in-out infinite alternate}
+.parcours-voyageur.sans-transition{transition:none!important}
+.parcours-legende{display:flex;position:absolute;left:10px;bottom:9px;right:10px;justify-content:center;gap:12px;padding:4px 7px;border-radius:5px;background:#0d1526d6;color:#ffedc5;font:600 .66rem/1.2 system-ui,sans-serif;z-index:1}
+.parcours-aide{font:400 .82rem/1.4 system-ui,sans-serif;border-top:1px solid #b7955840;padding-top:8px;color:#c4cbd4}
+#histoire-parcours .recit-objet{z-index:5}
+#histoire-parcours .recit-objet-label{max-width:100px;top:auto;bottom:100%;translate:-50% -3px}
+#histoire-parcours .recit-objet-symbole{width:46px;height:46px}
+.histoire-rencontre .histoire-parole{line-height:1.35}
+.histoire-rencontre-scene{min-height:190px}
+.mission-progres{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid #bca56a66;border-radius:10px;background:#142134}
+.mission-progres strong{color:#f3d37d;font:700 1.35rem/1.1 system-ui,sans-serif;letter-spacing:.07em}
+.mission-progres p,.mission-ancien{color:#c3bdad;font:.78rem/1.3 system-ui,sans-serif;margin-top:3px}
+.mission-progres>span{font:700 1rem/1.2 system-ui,sans-serif;color:#f6dfa3}
+.mission-objectifs li{display:flex;align-items:center;gap:8px;line-height:1.25}
+.mission-objectifs li::before{display:none}
+.mission-objectifs .objectif-symbole{color:#9ba2a8;flex:none;font:700 1.25rem/1 system-ui,sans-serif}
+.mission-objectifs .valide{border-color:#bba260;background:#393523;color:#fff0be}
+.mission-objectifs .valide .objectif-symbole{color:#ffcf61}
+.mission-objectifs li small{display:block;margin-left:auto;max-width:30%;font:600 .68rem/1.15 system-ui,sans-serif;text-align:right;color:#c2c7d0}
+.mission-objectifs .valide small{color:#f1d88b}
+.mission-historique{padding:9px 10px;border:1px solid #967b4b55;border-radius:9px;background:#111b2b}
+.mission-historique summary{cursor:pointer;color:#ecd5a0;font:600 .83rem/1.3 system-ui,sans-serif}
+#mission-parties{display:grid;gap:6px;max-height:220px;overflow:auto;margin-top:7px}
+.partie-historique{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;border-top:1px solid #7664486b;padding:7px 0;color:#e6d9bb;font:.84rem/1.3 system-ui,sans-serif}
+.partie-historique small{grid-column:1/-1;color:#babfcb;font-size:.73rem}
+.partie-historique .partie-etoiles{color:#f0d47a;white-space:nowrap}
+#histoire-evenement .mission-objectifs{text-align:left}
+#mission-detail,#histoire-evenement{overflow:auto;overscroll-behavior:contain}
+@media(min-width:701px){.histoire-parcours{max-height:650px}.histoire-monde.parcours-actif{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+@media(max-width:700px){.histoire-pion{--taille:clamp(34px,11vw,49px)}.histoire-parcours{aspect-ratio:4/4.7;min-height:0}.histoire-parcours .parcours-borne{width:48px;height:48px}.parcours-niveau{min-height:61px}.parcours-etoiles{font-size:.84rem;min-width:55px}.histoire-rencontre-scene{min-height:140px;padding-top:7px}.histoire-rencontre .histoire-parole{font-size:1.02rem;line-height:1.35}}
+@media(prefers-reduced-motion:reduce){.parcours-voyageur,.parcours-voyageur img,.parcours-niveau.prochain .parcours-borne{animation:none!important;transition:none!important}}
+
+.histoire-parcours.recit-decouverte::after{content:"";position:absolute;inset:0;background:#ffeac4;pointer-events:none;z-index:5;animation:recit-flash .9s ease-out both}
+@media(min-width:701px){.histoire-parcours{max-height:none;max-width:520px;justify-self:center}}
+#histoire-parcours .recit-objet{max-width:68px}
+#histoire-parcours .recit-objet-label{left:50%;right:auto;translate:-36% -3px}

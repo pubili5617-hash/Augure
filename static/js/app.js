@@ -308,7 +308,7 @@ function dessinerCentre(s, avant) {
       if (r.width) eclat(r.left + r.width / 2, r.top + r.height / 2);
       son('oracle');
     }, 330);
-    if (c[0] === 'F') setTimeout(() => son('follet'), 250);
+    if (c[0] === 'F') son('follet');
   }
   const figs = pli.querySelectorAll('figure');
   const gagnant = g.phase === 'trick_end' ? g.trick.findIndex(([p]) => p === g.winner) : -1;
@@ -471,7 +471,7 @@ async function distribuer(s) {
       }
       son('retourne');
       if (c[0] === 'O') setTimeout(() => { eclat(r.left + r.width / 2, r.top + r.height / 2); son('oracle'); }, calme ? 0 : 480);
-      if (c[0] === 'F') setTimeout(() => son('follet'), calme ? 0 : 350);
+      if (c[0] === 'F') son('follet');
       await pause(calme ? 700 : 1150);
       dessinerAtout(g);
       const cible = $('atout').querySelector('.carte');

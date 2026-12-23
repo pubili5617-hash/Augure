@@ -39,7 +39,7 @@ def test_narrative_is_independent_of_card_matches():
     from pathlib import Path
     js = Path("static/js/recit.js").read_text()
     assert "export function avancer" in js
-    assert "Le théâtre sans fin écrite" in js
+    assert "Le miroir des Fous" in js
     assert "winning_index" not in js
     assert "joueurs" not in js
 
@@ -87,10 +87,10 @@ def test_campaign_assets_and_markup():
         assert client.get("/api/sante").json() == {"ok": True}
         html = client.get("/").text
         for ident in ("recit-actions", "histoire-carte", "histoire-rencontre", "reglages-son", "volume-musique", "volume-effets",
-                      "histoire-journal", "histoire-evenement", "mission-lancer"):
+                      "histoire-journal", "histoire-evenement", "mission-lancer", "parcours-niveaux", "mission-parties", "mission-total"):
             assert f'id="{ident}"' in html
         assert client.get("/static/histoire/campagne.json").json() == REGIONS
-        for file in ("carte-eldoria.webp", *(f"personnage-{k}.webp" for k in "MRABOF")):
+        for file in ("carte-eldoria.webp", *(f"personnage-{k}.webp" for k in "MRABOF"), *(f"region-{k}.webp" for k in "MRABOF")):
             response = client.get(f"/static/histoire/{file}")
             assert response.status_code == 200 and response.headers["content-type"] == "image/webp"
 

@@ -201,7 +201,7 @@
     <section id="histoire-chargement" class="histoire-chargement">Ouverture du grimoire…</section>
     <section id="histoire-monde" class="histoire-monde" hidden>
       <div class="histoire-carte-colonne">
-        <div class="histoire-carte-entete"><div><h3>Carte des royaumes</h3><p>Les personnages et les objets font avancer le récit.</p></div><button id="histoire-zoom" class="histoire-petit-bouton" type="button" aria-pressed="false">⤢ Agrandir</button></div>
+        <div class="histoire-carte-entete"><div><h3 id="histoire-carte-titre">Carte du monde</h3><p id="histoire-carte-sous-titre">Choisis un royaume pour explorer ses niveaux.</p></div><button id="histoire-vue-monde" class="histoire-petit-bouton" type="button" hidden>← Monde</button><button id="histoire-zoom" class="histoire-petit-bouton" type="button" aria-pressed="false">⤢ Agrandir</button></div>
         <div id="histoire-carte-viewport" class="histoire-carte-viewport">
           <div id="histoire-carte" class="histoire-carte">
             <img class="histoire-carte-image" src="/static/histoire/carte-eldoria.webp" alt="Carte illustrée des royaumes fictifs d’Eldoria" width="1100" height="699">
@@ -211,6 +211,15 @@
             <div id="histoire-pions"></div>
             <div id="histoire-voyageur" class="histoire-voyageur" aria-hidden="true"><img src="/static/histoire/personnage-F.webp" alt=""><span>Arlequin</span></div>
           </div>
+        </div>
+        <div id="histoire-parcours" class="histoire-parcours" hidden>
+          <div class="parcours-terrain" aria-hidden="true"></div>
+          <div class="parcours-titre"><strong id="parcours-nom"></strong><span id="parcours-compte"></span></div>
+          <div id="parcours-chemins" aria-hidden="true"></div>
+          <div id="parcours-niveaux" aria-label="Niveaux du royaume"></div>
+          <div id="parcours-objets"></div>
+          <div id="parcours-voyageur" class="parcours-voyageur" aria-hidden="true"><img src="/static/histoire/personnage-F.webp" alt=""></div>
+          <div class="parcours-legende" aria-hidden="true"><span>★ Objectif validé</span><span>• Niveau suivant</span></div>
         </div>
         <div class="histoire-sceaux" id="histoire-sceaux" aria-label="Sceaux obtenus"></div>
         <div class="histoire-carte-actions"><button type="button" class="histoire-petit-bouton" id="histoire-journal-ouvrir">☷ Carnet de voyage <span id="histoire-reliques"></span></button></div>
@@ -228,11 +237,7 @@
         <div class="histoire-rencontre-bas">
           <p id="recit-contexte" class="recit-contexte"></p>
           <div id="recit-actions" class="recit-actions"></div>
-          <details id="histoire-defis" class="histoire-defis" hidden><summary>Défis de cartes (facultatifs)</summary>
-          <p id="histoire-etapes-titre" class="histoire-etapes-titre"></p>
-          <div id="histoire-etapes" class="histoire-etapes" aria-label="Étapes du chapitre"></div>
-          <div class="histoire-defi-infos" id="histoire-defi-infos"></div>
-          <button type="button" class="btn fort histoire-action" id="histoire-defier">Accepter le défi</button></details>
+          <p id="histoire-defis" class="parcours-aide" hidden>Touche un niveau numéroté sur le parcours pour voir ses objectifs et jouer.</p>
         </div>
       </section>
     </section>
@@ -244,8 +249,11 @@
     <div><p id="mission-region" class="histoire-chapitre"></p><h2 id="mission-titre"></h2><p id="mission-dialogue" class="histoire-parole"></p></div>
   </div>
   <p id="mission-details"></p>
-  <ul id="mission-objectifs" class="mission-objectifs"></ul>
-  <button class="btn fort histoire-action" id="mission-lancer" type="button">À la table !</button>
+  <div class="mission-progres"><div><strong id="mission-etoiles"></strong><p id="mission-record"></p></div><span id="mission-total"></span></div>
+  <p class="mission-ancien">Les étoiles bonus se gagnent lors d’une victoire.</p><ul id="mission-objectifs" class="mission-objectifs"></ul>
+  <p id="mission-ancien" class="mission-ancien" hidden></p>
+  <details id="mission-historique" class="mission-historique"><summary>Historique des parties</summary><div id="mission-parties"></div></details>
+  <button class="btn fort histoire-action" id="mission-lancer" type="button">Jouer ce niveau</button>
   <form method="dialog"><button class="lien">Retour à la carte</button></form>
 </dialog>
 <dialog id="histoire-evenement" class="histoire-fenetre histoire-evenement" aria-labelledby="evenement-titre">
@@ -255,6 +263,8 @@
   </div>
   <h2 id="evenement-titre"></h2><p id="evenement-etoiles" class="evenement-etoiles"></p>
   <p id="evenement-texte" class="histoire-parole"></p>
+  <ul id="evenement-objectifs" class="mission-objectifs"></ul>
+  <p id="evenement-record" class="mission-ancien"></p>
   <button id="evenement-suite" class="btn fort histoire-action" type="button">Poursuivre le voyage</button>
 </dialog>
 <dialog id="histoire-journal" class="histoire-fenetre" aria-labelledby="journal-titre">
