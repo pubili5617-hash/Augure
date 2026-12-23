@@ -411,3 +411,12 @@ td.total{font-weight:700}
 .collection-grille .carte{border-radius:10px}
 .collection-grille .carte .face,.collection-grille .carte .corps,.collection-grille .carte .dos{border-radius:inherit}
 .collection-grille .carte .carte-nom{left:2%;right:34%;bottom:2%}
+
+/* Finition fine des index, sans modifier les illustrations. */
+.carte .coin,.carte .coin.bas{width:30%;gap:.035em;padding:.065em .018em .095em;border-radius:0 0 .16em 0}
+.carte .coin.bas{padding-bottom:.17em;border-radius:0 0 .22em 0}
+.carte .coin b{font-size:.225em;line-height:1.12;letter-spacing:-.035em}
+.carte .coin svg{width:.135em;height:.135em;margin:0}
+.carte .face{border-width:calc(var(--cw)*.032)}
+.carte .carte-nom,.collection-grille .carte .carte-nom{right:32%;font-size:.105em;padding:.2em .12em}
+.collection-grille .carte .carte-nom{font-size:10.5cqi}
