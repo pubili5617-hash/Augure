@@ -420,3 +420,5 @@ td.total{font-weight:700}
 .carte .face{border-width:calc(var(--cw)*.032)}
 .carte .carte-nom,.collection-grille .carte .carte-nom{right:32%;font-size:.105em;padding:.2em .12em}
 .collection-grille .carte .carte-nom{font-size:10.5cqi}
+
+#histoire{width:min(94vw,640px)}#histoire-corps{display:grid;gap:14px}.royaume{padding:16px;border:1px solid #aa884c;border-radius:14px;background:linear-gradient(145deg,#172b3b,#10151e)}.royaume.c-R{background:linear-gradient(145deg,#26462f,#10151e)}.royaume.c-A{background:linear-gradient(145deg,#594622,#10151e)}.royaume.c-B{background:linear-gradient(145deg,#663b28,#10151e)}.royaume.c-O,.royaume.c-F{background:linear-gradient(145deg,#49355c,#10151e)}.royaume h3{color:#e6c77e}.royaume p{font-size:.9rem}.mission{display:block;width:100%;margin:7px 0;text-align:left}.mission:disabled{opacity:.45}#mission-detail{max-width:90vw}
