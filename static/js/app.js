@@ -1,5 +1,5 @@
-import { COULEURS, PEUPLES, carte, chargerPortraits, dos, icone, nomCarte, portrait, portraitSiege, roleCarte } from './cartes.js';
-import { alerte, arrive, banniere, calme, eclat, pause, retourner, vole } from './effets.js';
+import { COULEURS, PEUPLES, carte, chargerPortraits, dos, icone, nomCarte, portrait, portraitSiege, roleCarte, sourceAvatar } from './cartes.js';
+import { alerte, arrive, banniere, calme, eclat, malice, pause, retourner, vole } from './effets.js';
 import { demarrer, envoyer, reprendre, siege } from './reseau.js';
 import { basculer, estMuet, reveiller, son, volumes, reglerVolume } from './sons.js';
 import { intro } from './intro.js';
@@ -26,7 +26,7 @@ let invite = (location.pathname.match(/^\/s\/([a-z]{4})$/i) || [])[1]?.toUpperCa
 function ecran(nom) {
   if (nom !== 'accueil') {
     intro.fermer();
-    for (const id of ['solo-configuration', 'amis-configuration', 'histoire', 'histoire-rencontre', 'mission-detail', 'histoire-journal', 'histoire-evenement', 'reglages-son']) $(id).close();
+    for (const id of ['solo-configuration', 'amis-configuration', 'choix-avatar', 'histoire', 'histoire-rencontre', 'mission-detail', 'histoire-journal', 'histoire-evenement', 'reglages-son']) $(id).close();
   }
   for (const id of ['accueil', 'salon', 'jeu']) $(id).hidden = id !== nom;
   if (nom !== 'jeu') { $('vol').replaceChildren(); $('bilan').close(); }
@@ -94,8 +94,11 @@ histoire.init(n => {
   if (profil.enCours) { histoire.ouvrir(); return alerte('Patientez pendant la préparation de votre photo.'); }
   mission = n; entrer({t:'solo',mission:n.id,bots:n.bots,rounds:n.rounds});
 });
-$('btn-solo').onclick = () => { mission=null; $('solo-configuration').close(); entrer({ t: 'solo', bots: soloBots, rounds: soloManches }); };
-$('btn-creer').onclick = () => { mission=null; $('amis-configuration').close(); entrer({ t: 'create' }); };
+const modeArene=localStorage.getItem('augure.arene')==='taverne'?'taverne':'random';
+$('solo-arene').value=modeArene;
+$('solo-arene').onchange=e=>localStorage.setItem('augure.arene',e.target.value);
+$('btn-solo').onclick = () => { mission=null; $('solo-configuration').close(); entrer({ t: 'solo', bots: soloBots, rounds: soloManches, arena:$('solo-arene').value }); };
+$('btn-creer').onclick = () => { mission=null; $('amis-configuration').close(); entrer({ t: 'create', arena:localStorage.getItem('augure.arene')==='taverne'?'taverne':'random' }); };
 $('code').oninput = () => { $('code-erreur').hidden = true; };
 $('btn-rejoindre-invite').onclick = () => entrer({ t: 'join', code: invite });
 $('form-accueil').onsubmit = e => {
@@ -132,6 +135,8 @@ function salon(s) {
   const maximum = s.maxRounds ?? maxManches(total), manches = s.rounds ?? maximum;
   optionsManches($('salon-manches'), maximum, s.rounds);
   $('salon-manches').disabled = !hote;
+  $('salon-arene').value=s.arenaMode==='taverne'?'taverne':'random';
+  $('salon-arene').disabled=!hote;
   const duree = `${total} joueurs · ${manches} manche${manches === 1 ? '' : 's'}.`;
   $('salon-note').textContent = !hote ? `L’hôte lancera la partie. ${duree}` : total < 3 ? 'Il faut au moins 3 joueurs, bots compris.' : duree;
 }
@@ -140,6 +145,7 @@ $('compteur-salon').onclick = e => {
   if (pas && etat) envoyer({ t: 'bots', count: etat.bots + pas });
 };
 $('salon-manches').onchange = e => { if (etat && etat.you === etat.host) envoyer({ t: 'rounds', count: choixManches(e.target) }); };
+$('salon-arene').onchange=e=>{if(etat&&etat.you===etat.host){localStorage.setItem('augure.arene',e.target.value);$('solo-arene').value=e.target.value;envoyer({t:'arena',mode:e.target.value});}};
 $('btn-lancer').onclick = () => envoyer({ t: 'start' });
 $('btn-partager').onclick = async () => {
   const url = `${location.origin}/s/${etat.code}`;
@@ -158,8 +164,9 @@ function avatarJoueur(p, i, classe = '') {
   img.className = classe;
   img.alt = '';
   const fallback = (p.portrait && portrait(p.portrait)) || portraitSiege(i);
-  if (p.avatar) img.onerror = () => { img.onerror = null; if (fallback) img.src = fallback; };
-  img.src = p.avatar || fallback;
+  const src=sourceAvatar(p.avatar);
+  if (src) img.onerror = () => { img.onerror = null; if (fallback) img.src = fallback; };
+  img.src = src || fallback;
   return img;
 }
 function joueur(s, i) {
@@ -308,7 +315,10 @@ function dessinerCentre(s, avant) {
       if (r.width) eclat(r.left + r.width / 2, r.top + r.height / 2);
       son('oracle');
     }, 330);
-    if (c[0] === 'F') son('follet');
+    if (c[0] === 'F') {
+      son('follet');
+      if(!calme)setTimeout(()=>{if(!k.isConnected||$('jeu').hidden)return;const r=k.getBoundingClientRect();if(r.width)malice(r.left+r.width/2,r.top+r.height/2);},330);
+    }
   }
   const figs = pli.querySelectorAll('figure');
   const gagnant = g.phase === 'trick_end' ? g.trick.findIndex(([p]) => p === g.winner) : -1;
@@ -471,7 +481,10 @@ async function distribuer(s) {
       }
       son('retourne');
       if (c[0] === 'O') setTimeout(() => { eclat(r.left + r.width / 2, r.top + r.height / 2); son('oracle'); }, calme ? 0 : 480);
-      if (c[0] === 'F') son('follet');
+      if (c[0] === 'F') {
+        son('follet');
+        if(!calme)setTimeout(()=>{if(k.isConnected)malice(r.left+r.width/2,r.top+r.height/2-12);},420);
+      }
       await pause(calme ? 700 : 1150);
       dessinerAtout(g);
       const cible = $('atout').querySelector('.carte');
@@ -566,8 +579,9 @@ function recevoirEtat(s) {
   const avant = etat;
   etat = s;
   mission = s.solo && s.mission ? histoire.niveau(s.mission) : null;
-  if (mission) $('jeu').dataset.campagne = ['marees','ronces','astres','braises','astralis','fous'][mission.c];
-  else delete $('jeu').dataset.campagne;
+  const arenes=['marees','ronces','astres','braises','astralis','fous'];
+  const arene=mission?arenes[mission.c]:arenes.includes(s.arena)?s.arena:'taverne';
+  $('jeu').dataset.arene=arene;
   const url = s.solo ? '/' : `/s/${s.code}`;
   if (location.pathname !== url) history.replaceState(null, '', url);
   if (!s.game) { distribue = false; return salon(s); }
@@ -681,6 +695,7 @@ function surStatut(ouvert) {
   compteurSolo();
   $('nom').value = localStorage.getItem('augure.nom') || '';
   await Promise.all([chargerPortraits(), histoire.preparer()]);
+  profil.actualiser();
   $('eventail').replaceChildren(...['F1', 'B13', 'M12', 'R11', 'A13', 'O1'].map((c, i) => {
     const k = carte(c);
     k.style.setProperty('--a', `${(i - 2.5) * 11}deg`);

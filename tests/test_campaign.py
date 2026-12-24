@@ -11,6 +11,7 @@ from app import bots
 from app.campaign import MISSIONS, REGIONS, opponents
 from app.main import app
 from app.rules import Game, score
+from app.rooms import ARENAS
 
 
 def test_campaign_every_mission_is_playable():
@@ -63,6 +64,7 @@ def test_campaign_character_and_reconnect():
                 assert seat["t"] == "seat"
                 state = get_game(ws)
                 assert state["mission"] == i
+                assert state["arena"] == ARENAS[n["c"]]
                 assert len(state["players"]) == n["bots"] + 1
                 assert state["game"]["rounds"] == n["rounds"]
                 assert state["players"][1]["name"] == n["nom"]
@@ -70,7 +72,8 @@ def test_campaign_character_and_reconnect():
             with client.websocket_connect("/ws") as ws:
                 ws.send_json({"t": "resume", "code": seat["code"], "token": seat["token"]})
                 assert ws.receive_json()["t"] == "seat"
-                assert get_game(ws)["mission"] == i
+                repris = get_game(ws)
+                assert repris["mission"] == i and repris["arena"] == ARENAS[n["c"]]
                 ws.send_json({"t": "leave"})
         with client.websocket_connect("/ws") as ws:
             ws.send_json({"t": "solo", "mission": 99, "bots": 2, "rounds": 1, "name": "Test"})
@@ -96,6 +99,14 @@ def test_campaign_assets_and_markup():
         for file in ("carte-eldoria.webp", *(f"personnage-{k}.webp" for k in "MRABOF"), *(f"region-{k}.webp" for k in "MRABOF")):
             response = client.get(f"/static/histoire/{file}")
             assert response.status_code == 200 and response.headers["content-type"] == "image/webp"
+
+        for arena in ARENAS:
+            response = client.get("/static/decor/arene-" + arena + ".webp")
+            assert response.status_code == 200 and response.headers["content-type"] == "image/webp"
+            assert len(response.content) > 40_000
+        assert client.get("/static/decor/taverne.webp").status_code == 200
+        for ident in ("choix-avatar", "avatar-grille", "solo-arene", "salon-arene"):
+            assert f'id="{ident}"' in html
 
         for file in ("eldoria.mp3", "fou.mp3"):
             response = client.get("/static/audio/" + file)

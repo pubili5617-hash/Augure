@@ -869,3 +869,60 @@ td.total{font-weight:700}
 }
 @media(max-height:620px) and (orientation:landscape){#histoire-parcours{width:min(100%,440px);margin:0 auto}#histoire-monde:not([hidden]){min-height:0}}
 @media(prefers-reduced-motion:reduce){.recit-personnage img,#histoire-rencontre *{animation:none!important;transition:none!important}}
+
+/* Avatars de la collection, portraits déjà présents dans le jeu. */
+#choix-avatar{width:min(94vw,560px);max-height:88dvh;overflow:hidden;padding:15px;gap:12px}
+.avatar-entete{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.avatar-entete h2{margin:0}
+.avatar-entete .rond{border:1px solid #bca37166;border-radius:50%;font:400 1.65rem/1 system-ui,sans-serif}
+.avatar-import .btn{min-height:44px;background:#232d3e;border:1px solid #a68a55;color:#f8e6ba;font:.88rem/1.2 system-ui,sans-serif}
+#avatar-familles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;flex:none}
+.avatar-famille{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 4px;min-height:44px;border:1px solid #56607766;border-radius:7px;background:#111a29;color:#d4d8df;font:600 .71rem/1.1 system-ui,sans-serif}
+.avatar-famille svg{width:17px;height:17px;flex:none;color:var(--c)}
+.avatar-famille[aria-pressed=true]{border-color:var(--c);color:#fff3d4;background:color-mix(in srgb,var(--c) 13%,#192333)}
+#avatar-grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 3px 4px;scrollbar-color:#bca371 #172030}
+.avatar-option{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:6px;border-radius:11px;background:#121b2b;border:1px solid #53607580;color:#f8ebd1;overflow:hidden}
+.avatar-option img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 25%;border:1px solid color-mix(in srgb,var(--c) 67%,#212b36);border-radius:8px}
+.avatar-option small{position:absolute;top:10px;left:10px;padding:4px 5px;border-radius:5px;background:#111a27df;color:var(--c);font:800 .77rem/1 system-ui,sans-serif}
+.avatar-option span{font:600 .72rem/1.2 system-ui,sans-serif;padding:3px 0;text-align:center;min-height:1.9em}
+.avatar-option[aria-pressed=true]{border:2px solid #ffe3a2;background:#3a3125;box-shadow:0 0 9px #f4d28450}
+.avatar-option[aria-pressed=true]::after{content:"✓";position:absolute;right:10px;top:10px;color:#1f281d;background:#f7d98f;border-radius:50%;width:21px;height:21px;display:grid;place-items:center;font:700 .8rem/1 system-ui,sans-serif}
+.photo-bouton>img,.avatar-salon{object-position:50% 25%}
+@media(min-width:550px){#avatar-grille{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#solo-arene,#salon-arene{max-width:62%;min-height:40px}
+
+/* Arènes véritablement dessinées comme des lieux où poser les cartes.
+   La taverne garde exactement son ancien décor et sa composition. */
+#jeu[data-arene="marees"]{--arene-image:url(decor/arene-marees.webp);--arene-fond:#142934;--arene-accent:#73c9e6}
+#jeu[data-arene="ronces"]{--arene-image:url(decor/arene-ronces.webp);--arene-fond:#15271f;--arene-accent:#9cbd77}
+#jeu[data-arene="astres"]{--arene-image:url(decor/arene-astres.webp);--arene-fond:#2f211b;--arene-accent:#e7c179}
+#jeu[data-arene="braises"]{--arene-image:url(decor/arene-braises.webp);--arene-fond:#38231d;--arene-accent:#f6a36d}
+#jeu[data-arene="astralis"]{--arene-image:url(decor/arene-astralis.webp);--arene-fond:#1c233b;--arene-accent:#a5c1f8}
+#jeu[data-arene="fous"]{--arene-image:url(decor/arene-fous.webp);--arene-fond:#292033;--arene-accent:#dcaff5}
+#jeu[data-arene]:not([data-arene="taverne"]){
+  background-color:var(--arene-fond);
+  background-image:linear-gradient(180deg,#0b1019bd 0%,#0b10194f 20%,#10141c16 34%,#10141c16 67%,#0b101956 83%,#0b1019ca 100%),var(--arene-image);
+  background-size:100% 100%,100% 100%;background-position:center;background-repeat:no-repeat;
+}
+#jeu[data-arene]:not([data-arene="taverne"]) #pression{border-color:color-mix(in srgb,var(--arene-accent) 60%,#111827)}
+#jeu[data-arene]:not([data-arene="taverne"]) .carte:not(.dos-seul){box-shadow:0 3px 9px #000b}
+#jeu[data-arene]:not([data-arene="taverne"]) .pli .gagnante .carte{box-shadow:0 0 0 2px var(--c),0 0 26px 4px var(--c)}
+#jeu[data-arene]:not([data-arene="taverne"]) .panneau h2{filter:drop-shadow(0 2px 4px #000) drop-shadow(0 0 8px #000)}
+#jeu[data-arene]:not([data-arene="taverne"]) #demandee,#jeu[data-arene]:not([data-arene="taverne"]) #atout{padding:5px 7px;border-radius:8px;background:#101722bc}
+@media(min-aspect-ratio:3/4) {
+  #jeu[data-arene]:not([data-arene="taverne"]){background-image:linear-gradient(90deg,var(--arene-fond) 0%,#10141c22 24%,#10141c22 76%,var(--arene-fond) 100%),var(--arene-image);background-size:100% 100%,auto 100%}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #jeu[data-arene]:not([data-arene="taverne"]){background-position:center,calc(50% + 6.5rem) center;background-size:100% 100%,auto 155%}
+}
+
+/* Magie du Fou : un rire visuel, rapide et local, qui ne masque pas les cartes. */
+.fou-malice{position:fixed;z-index:61;width:0;height:0;pointer-events:none}
+.fou-malice .fou-anneau{position:absolute;width:96px;height:96px;left:-48px;top:-48px;border:2px solid #d5a5ff;border-top-color:#f7d58d;border-radius:50%;box-shadow:0 0 15px #8f59ed, inset 0 0 16px #db96ff80;animation:malice-anneau .68s ease-out both}
+.fou-malice i{position:absolute;left:0;top:0;width:var(--taille);height:var(--taille);background:var(--couleur);box-shadow:0 0 8px var(--couleur);border-radius:1px;animation:malice-losange .68s var(--delai) cubic-bezier(.16,.68,.26,1) both}
+@keyframes malice-anneau{0%{opacity:0;transform:scale(.3) rotate(-65deg)}18%{opacity:.9}100%{opacity:0;transform:scale(1.7) rotate(100deg)}}
+@keyframes malice-losange{0%{opacity:0;transform:translate(0,0) rotate(45deg) scale(.3)}24%{opacity:1;transform:translate(var(--mx),var(--my)) rotate(90deg) scale(1.15)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rotation)) scale(.25)}}
+@media(prefers-reduced-motion:reduce){.fou-malice{display:none}}
+@media(min-aspect-ratio:3/4) and (min-height:501px){
+  #jeu[data-arene]:not([data-arene="taverne"]){background-size:100% 100%,min(100%,75dvh) 100%}
+}

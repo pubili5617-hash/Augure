@@ -29,6 +29,13 @@ export async function chargerPortraits() {
 }
 export const portrait = nom => portraits[`${nom}-1`] || portraits[nom] || '';
 export const portraitSiege = i => portrait(SIEGES[i % 6]);
+export const estAvatarCarte = a => typeof a==='string' && /^carte:(?:[BMRA](?:[1-9]|1[0-3])|[OF][1-4])$/.test(a);
+export function portraitCarte(c) {
+  const f=PEUPLES[c[0]]?.fichier, v=c.slice(1);
+  if(!f)return '';
+  return (!estCouleur(c)&&portraits[`${f}-${v}-compat`])||portraits[`${f}-${v}`]||portraits[f]||'';
+}
+export const sourceAvatar = a => estAvatarCarte(a)?portraitCarte(a.slice(6)):typeof a==='string'&&a.startsWith('data:image/jpeg;base64,')?a:'';
 
 export const estCouleur = c => COULEURS.includes(c[0]);
 export const nomCarte = c => estCouleur(c) ? `${c.slice(1)} — ${PEUPLES[c[0]].nom}` : PEUPLES[c[0]].nom;

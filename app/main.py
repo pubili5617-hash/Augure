@@ -6,6 +6,7 @@ import base64
 import binascii
 import hashlib
 import json
+import re
 import unicodedata
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -15,7 +16,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from .rooms import Conn, Lobby, Room, Seat
+from .rooms import Conn, Lobby, Room, Seat, arena_mode
 from .campaign import mission_for
 from .rules import RuleError, round_count
 
@@ -139,9 +140,11 @@ def jpeg_dimensions(data: bytes) -> tuple[int, int] | None:
 
 
 def clean_avatar(raw) -> str | None:
-    """Uniquement une petite image JPEG ; jamais une URL externe ou du SVG."""
+    """Avatar des 60 cartes ou petite image JPEG ; jamais une URL externe ou du SVG."""
     if raw is None or raw == "":
         return None
+    if isinstance(raw, str) and re.fullmatch(r"carte:(?:[BMRA](?:[1-9]|1[0-3])|[OF][1-4])", raw):
+        return raw
     if not isinstance(raw, str) or len(raw) > AVATAR_MAX or not raw.startswith(AVATAR_PREFIX):
         raise RuleError("Photo de profil invalide.")
     try:
@@ -187,8 +190,10 @@ class Session:
             rounds = mission["rounds"] if mission else m.get("rounds")
             round_count(count + 1, rounds)  # valider avant de créer le salon
             avatar = clean_avatar(m.get("avatar"))
+            mode = arena_mode(m.get("arena"))
             room = lobby.create(solo=True)
             room.mission = mission
+            room.arena_mode = mode
             seat = room.add_human(clean_name(m.get("name")), avatar)
             room.bots = count
             room.rounds = rounds
@@ -196,7 +201,9 @@ class Session:
             room.start(seat)
         elif t == "create":
             avatar = clean_avatar(m.get("avatar"))
+            mode = arena_mode(m.get("arena"))
             room = lobby.create(solo=False)
+            room.arena_mode = mode
             self.sit(room, room.add_human(clean_name(m.get("name")), avatar))
         elif t == "join":
             room = lobby.get(m.get("code"))
@@ -220,6 +227,8 @@ class Session:
             self.room.set_bots(self.seat, m.get("count"))
         elif t == "rounds":
             self.room.set_rounds(self.seat, m.get("count"))
+        elif t == "arena":
+            self.room.set_arena(self.seat, m.get("mode"))
         elif t == "start":
             self.room.start(self.seat)
         elif t == "again":

@@ -96,8 +96,8 @@ const sons = {
     [392, 523, 659, 784, 1047].forEach((f, i) => { note(f, i * .07, 1.8, .13, 'triangle'); note(f * 2.01, i * .07, 1.2, .04); });
   },
   follet: () => {
-    if(effetFou){const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=effetFou;g.gain.value=1.25;src.connect(g).connect(sortie);src.start();return;}
-    note(900,0,.3,.12,'sine',340);note(1300,.07,.28,.07,'sine',500);
+    if(effetFou){const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=effetFou;g.gain.value=.86;src.connect(g).connect(sortie);src.start();return;}
+    note(900,0,.3,.085,'sine',340);note(1300,.07,.28,.05,'sine',500);
   },
   tour: () => { note(587, 0, .35, .14, 'triangle'); note(880, .1, .5, .11, 'triangle'); },
   pli: () => [523, 659, 784].forEach((f, i) => note(f, i * .08, .5, .13, 'triangle')),

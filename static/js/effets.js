@@ -98,3 +98,25 @@ export function eclat(x, y) {
     requestAnimationFrame(image);
   });
 }
+
+
+// Fou : un petit tourbillon de losanges violets et dorés, sans grand flash.
+export function malice(x,y) {
+  if(calme||$('jeu').hidden)return;
+  const fx=document.createElement('div');fx.className='fou-malice';fx.setAttribute('aria-hidden','true');
+  fx.style.left=x+'px';fx.style.top=y+'px';
+  const anneau=document.createElement('span');anneau.className='fou-anneau';fx.append(anneau);
+  for(let i=0;i<18;i++){
+    const p=document.createElement('i'),a=i/18*Math.PI*2+.18;
+    const dist=42+Math.random()*65;
+    p.style.setProperty('--dx',Math.cos(a+.48)*dist+'px');
+    p.style.setProperty('--dy',Math.sin(a+.48)*dist+'px');
+    p.style.setProperty('--mx',Math.cos(a)*dist*.43+'px');
+    p.style.setProperty('--my',Math.sin(a)*dist*.43+'px');
+    p.style.setProperty('--rotation',Math.round(i*47+180)+'deg');
+    p.style.setProperty('--delai',(i%5)*20+'ms');
+    p.style.setProperty('--taille',(4+Math.random()*5)+'px');
+    p.style.setProperty('--couleur',i%3===0?'#ffe9a8':i%3===1?'#d7a3ff':'#8d6bf5');fx.append(p);
+  }
+  document.body.append(fx);setTimeout(()=>fx.remove(),850);
+}

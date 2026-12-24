@@ -22,6 +22,16 @@ LOBBY_TTL = 10 * 60     # absent d'un salon pas encore lancé
 ROUND_TIMEOUT = 40      # attente du « Continuer » entre amis
 MAX_ROOMS = 500
 CODE_LETTERS = "ABCDEFGHJKLMNPRSTUVWXYZ"
+ARENAS = ("marees", "ronces", "astres", "braises", "astralis", "fous")
+ARENA_MODES = ("random", "taverne")
+
+def arena_mode(value):
+    if value is None:
+        return "random"
+    if not isinstance(value, str) or value not in ARENA_MODES:
+        raise RuleError("Choisissez une arène aléatoire ou la taverne.")
+    return value
+
 BOT_NAMES = ["Isaure", "Corentin", "Maëlle", "Taran", "Oriane", "Silvère", "Édern", "Nolwenn"]
 
 
@@ -75,6 +85,8 @@ class Room:
         self.seats: list[Seat] = []
         self.bots = 0
         self.mission: dict | None = None
+        self.arena_mode = "random"
+        self.arena: str | None = None
         self.rounds: int | None = None  # None = toutes les manches possibles
         self.host: Seat | None = None
         self.game: Game | None = None
@@ -172,6 +184,13 @@ class Room:
         self.rounds = count
         self.changed()
 
+    def set_arena(self, seat: Seat, mode) -> None:
+        self._host_only(seat)
+        if self.game:
+            raise RuleError("Impossible maintenant.")
+        self.arena_mode = arena_mode(mode)
+        self.changed()
+
     def set_bots(self, seat: Seat, count) -> None:
         self._host_only(seat)
         if self.game or type(count) is not int:
@@ -188,6 +207,9 @@ class Room:
         if not MIN_PLAYERS <= total <= MAX_PLAYERS:
             raise RuleError("Il faut de 3 à 6 joueurs : ajoutez des bots.")
         self._clamp_rounds()
+        # Une seule arène par partie, partagée par tous et conservée à la reconnexion.
+        self.arena = ARENAS[self.mission["c"]] if self.mission else (
+            "taverne" if self.arena_mode == "taverne" else secrets.choice(ARENAS))
         names = opponents(self.mission) if self.mission else [(name, None) for name in self.rng.sample(BOT_NAMES, len(BOT_NAMES))]
         for name, portrait in names[:self.bots]:
             self.seats.append(Seat(self.unique_name(name), is_bot=True, portrait=portrait))
@@ -203,6 +225,7 @@ class Room:
         if not self.game or self.game.phase != "game_end":
             raise RuleError("La partie n'est pas finie.")
         self.game = None
+        self.arena = None
         self.seats = [s for s in self.seats if s.human]
         if self.solo:
             self.start(seat)
@@ -299,6 +322,7 @@ class Room:
             **({"mission": self.mission["id"]} if self.mission else {}),
             "host": self.seats.index(self.host) if self.host in self.seats else None,
             "bots": self.bots, "rounds": self.rounds, "maxRounds": self.max_rounds,
+            "arenaMode": self.arena_mode, "arena": self.arena,
             "players": [
                 {"name": s.name, "bot": not s.human, "on": s.is_bot or s.left or bool(s.conn),
                  **({"avatar": s.avatar} if s.avatar and s.human else {}),

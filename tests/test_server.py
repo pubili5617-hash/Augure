@@ -27,11 +27,12 @@ def kind(t):
     return lambda m: m["t"] == t
 
 
-def play_on(ws, stop):
+def play_on(ws, stop, initial=None):
     """Joue au plus simple jusqu'à ce que stop(état) soit vrai."""
     acted = None
     while True:
-        s = until(ws, kind("state"))
+        s = initial if initial is not None else until(ws, kind("state"))
+        initial = None
         g = s["game"]
         if g and stop(s):
             return s
@@ -362,3 +363,53 @@ def test_noms_et_compatibilite_cartes(client):
             r = client.get(portraits[f"{type_}-{i}-compat"])
             assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
             assert r.content.startswith(b"\xff\xd8\xff")
+
+
+
+def test_avatar_des_cartes_et_arene_partagee(client):
+    # Seuls les IDs exacts des 60 cartes sont acceptés par le serveur.
+    cartes = [f"carte:{k}{i}" for k in "BMRAOF" for i in range(1, (4 if k in "OF" else 13) + 1)]
+    assert len(cartes) == 60
+    assert all(main.clean_avatar(c) == c for c in cartes)
+    for mauvais in ["carte:M0", "carte:M14", "carte:F5", "carte:O01", "carte:M1/../../", "carte:<svg>", "carte:x1"]:
+        with pytest.raises(main.RuleError):
+            main.clean_avatar(mauvais)
+    with client.websocket_connect("/ws") as h, client.websocket_connect("/ws") as g:
+        h.send_json({"t": "create", "name": "Hôte", "avatar": "carte:M12"})
+        siege = until(h, kind("seat"))
+        g.send_json({"t": "join", "name": "Invité", "code": siege["code"], "avatar": "carte:F2"})
+        gs = until(g, kind("seat"))
+        s = until(g, kind("state"))
+        assert [p["avatar"] for p in s["players"]] == ["carte:M12", "carte:F2"]
+        assert s["arenaMode"] == "random"
+        g.send_json({"t": "arena", "mode": "taverne"})
+        assert "hôte" in until(g, kind("error"))["msg"]
+        h.send_json({"t": "arena", "mode": "inconnue"})
+        assert "arène" in until(h, kind("error"))["msg"]
+        h.send_json({"t": "arena", "mode": "taverne"})
+        until(g, lambda m: m["t"] == "state" and m["arenaMode"] == "taverne")
+        h.send_json({"t": "bots", "count": 1})
+        h.send_json({"t": "start"})
+        a = until(h, lambda m: m["t"] == "state" and m["game"])
+        b = until(g, lambda m: m["t"] == "state" and m["game"])
+        assert a["arena"] == b["arena"] == "taverne"
+        h.send_json({"t": "arena", "mode": "random"})
+        assert "Impossible" in until(h, kind("error"))["msg"]
+        with client.websocket_connect("/ws") as reprise:
+            reprise.send_json({"t": "resume", "code": gs["code"], "token": gs["token"]})
+            until(reprise, kind("seat"))
+            s = until(reprise, kind("state"))
+            assert s["arena"] == "taverne" and s["players"][1]["avatar"] == "carte:F2"
+
+
+@pytest.mark.parametrize("mode", ["random", "taverne"])
+def test_arene_solo_classique(client, mode):
+    with client.websocket_connect("/ws") as ws:
+        ws.send_json({"t": "solo", "bots": 2, "rounds": 2, "arena": mode})
+        until(ws, kind("seat"))
+        s = until(ws, lambda m: m["t"] == "state" and m["game"])
+        assert s["arena"] in (rooms.ARENAS if mode == "random" else ["taverne"])
+        assert s["arenaMode"] == mode
+        arena = s["arena"]
+        s = play_on(ws, lambda m: m["game"]["round"] == 2, initial=s)
+        assert s["arena"] == arena

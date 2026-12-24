@@ -73,18 +73,18 @@
   <form id="form-accueil" autocomplete="off">
     <div class="accueil-profil">
     <div class="profil">
-      <button id="photo-choisir" class="photo-bouton" type="button" aria-label="Ajouter une photo de profil">
+      <button id="photo-choisir" class="photo-bouton" type="button" aria-label="Choisir un avatar de profil">
         <img id="photo-apercu" alt="" hidden><svg id="photo-icone" viewBox="0 0 24 24" class="trait" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v12H4z"/><circle cx="12" cy="14" r="3"/></svg>
         <span class="photo-plus" aria-hidden="true">+</span>
       </button>
       <div class="profil-champs">
         <label for="nom">Votre pseudo</label>
         <input id="nom" maxlength="14" placeholder="Voyageur" autocomplete="nickname" enterkeyhint="done">
-        <div class="photo-actions"><button type="button" id="photo-texte" class="lien">Ajouter une photo</button><button type="button" id="photo-retirer" class="lien" hidden>Retirer</button></div>
+        <div class="photo-actions"><button type="button" id="photo-texte" class="lien">Choisir un avatar</button><button type="button" id="photo-retirer" class="lien" hidden>Retirer</button></div>
       </div>
       <input id="photo-fichier" type="file" accept="image/*" hidden>
     </div>
-    <p id="photo-note" class="photo-note" hidden>Photo visible par les joueurs de votre salon.</p>
+    <p id="photo-note" class="photo-note" hidden>Avatar visible par les joueurs de votre salon.</p>
     </div>
     <p id="invitation" class="invitation" hidden></p>
     <button class="btn fort" id="btn-rejoindre-invite" type="button" hidden>Rejoindre la table</button>
@@ -119,6 +119,7 @@
         </div>
       </div>
       <div class="ligne reglage-manches"><label for="solo-manches">Nombre de manches</label><select id="solo-manches"></select></div>
+      <div class="ligne reglage-manches"><label for="solo-arene">Arène</label><select id="solo-arene"><option value="random">Au hasard</option><option value="taverne">Taverne classique</option></select></div>
       <button class="btn fort" id="btn-solo" type="button">Jouer contre les bots</button>
     </dialog>
     <dialog id="amis-configuration" class="accueil-dialog" aria-labelledby="amis-titre">
@@ -155,6 +156,7 @@
     </div>
   </div>
   <div class="ligne reglage-manches" id="salon-manches-reglage"><label for="salon-manches">Nombre de manches</label><select id="salon-manches"></select></div>
+  <div class="ligne reglage-manches"><label for="salon-arene">Arène</label><select id="salon-arene"><option value="random">Au hasard</option><option value="taverne">Taverne classique</option></select></div>
   <button class="btn fort" id="btn-lancer">Lancer la partie</button>
   <p class="note" id="salon-note"></p>
   <button class="lien" data-action="quitter">Quitter le salon</button>
@@ -184,6 +186,12 @@
 <div id="alerte" role="status" aria-live="polite"></div>
 <div id="reseau" role="status" hidden>Reconnexion en cours…</div>
 
+<dialog id="choix-avatar" class="histoire-fenetre" aria-labelledby="titre-avatar">
+  <header class="avatar-entete"><h2 id="titre-avatar">Votre avatar</h2><button class="rond" id="avatar-fermer" type="button" aria-label="Fermer">×</button></header>
+  <div class="avatar-import"><button class="btn" type="button" id="avatar-importer">Importer ma photo</button></div>
+  <div id="avatar-familles" role="group" aria-label="Peuples des cartes"></div>
+  <div id="avatar-grille" aria-label="Portraits disponibles"></div>
+</dialog>
 <dialog id="reglages-son" class="histoire-fenetre reglages-son" aria-labelledby="titre-reglages-son">
   <header><h2 id="titre-reglages-son">Son et musique</h2><button class="rond" type="button" data-ferme="reglages-son" aria-label="Fermer">×</button></header>
   <div class="audio-reglage"><label for="volume-musique">Musique de fond <output id="niveau-musique">30 %</output></label><input id="volume-musique" type="range" min="0" max="100" step="5" value="30"></div>
