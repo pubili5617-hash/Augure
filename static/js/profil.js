@@ -42,7 +42,7 @@ function dessinerChoix(){
   PEUPLES[famille].roles.forEach((nom,i)=>{
     const c=famille+(i+1),v='carte:'+c,b=document.createElement('button');
     b.type='button';b.className='avatar-option c-'+famille;b.setAttribute('aria-pressed',String(photo===v));b.setAttribute('aria-label',nom+' · '+PEUPLES[famille].nom);
-    const img=new Image();img.src=portraitCarte(c);img.alt='';img.loading='lazy';
+    const img=new Image();img.src=portraitCarte(c);img.alt='';img.decoding='async';
     const titre=document.createElement('span');titre.textContent=nom;
     const valeur=document.createElement('small');valeur.textContent=famille==='O'?'W'+(i+1):famille==='F'?'F'+(i+1):String(i+1);
     b.append(img,valeur,titre);b.onclick=()=>{memoriser(v);$('choix-avatar').close();};grille.append(b);
